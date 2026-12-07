@@ -176,7 +176,7 @@
     window.requestAnimationFrame(tick);
   }
 
-  // ---------- Calm Classic Winter Music (Web Audio Celesta: "Silent Night") ----------
+  // ---------- Calm Classic Winter Music (Web Audio Celesta: "Let It Snow!") ----------
   var audioCtx = null;
   var musicMaster = null;
   var musicFilter = null;
@@ -188,26 +188,49 @@
   } catch (e) { /* ignore */ }
 
   var NOTE_HZ = {
-    C3: 130.81, F3: 174.61, G3: 196.00, A3: 220.00,
-    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+    G2: 98.00, Bb2: 116.54, C3: 130.81, D3: 146.83, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08,
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46
   };
-  // Calm 3/4 arrangement of Silent Night (beats, melody, soft bass)
+  // Gentle music-box / celesta arrangement of "Let It Snow! Let It Snow! Let It Snow!" in F Major
   var MELODY = [
-    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
-    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
-    ["D5", 2, "G3"], ["D5", 1, null], ["B4", 3, "G3"],
-    ["C5", 2, "C3"], ["C5", 1, null], ["G4", 3, "C4"],
-    ["A4", 2, "F3"], ["A4", 1, null], ["C5", 1.5, "F3"], ["B4", 0.5, null], ["A4", 1, null],
-    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
-    ["A4", 2, "F3"], ["A4", 1, null], ["C5", 1.5, "F3"], ["B4", 0.5, null], ["A4", 1, null],
-    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
-    ["D5", 2, "G3"], ["D5", 1, null], ["F5", 1.5, "G3"], ["D5", 0.5, null], ["B4", 1, null],
-    ["C5", 3, "C3"], ["E5", 3, "C4"],
-    ["C5", 1, "G3"], ["G4", 1, null], ["E4", 1, null],
-    ["G4", 1.5, "G3"], ["F4", 0.5, null], ["D4", 1, null], ["C4", 3, "C3"]
+    // A: "Oh, the weather outside is frightful"
+    ["C4", 0.5, null], ["C4", 0.5, null],
+    ["C5", 0.65, "F3"], ["C5", 0.35, null], ["Bb4", 0.65, null], ["A4", 0.35, null], ["G4", 1.0, "C4"],
+    ["F4", 1.0, "F3"], ["C4", 1.5, null],
+    // "But the fire is so delightful"
+    ["G4", 0.5, null], ["F4", 0.5, null],
+    ["G4", 0.65, "C3"], ["F4", 0.35, null], ["G4", 0.65, null], ["F4", 0.35, null], ["E4", 0.8, "G3"], ["C4", 1.7, "C3"],
+    // "And since we've no place to go"
+    ["D4", 0.5, null], ["D5", 0.5, null],
+    ["D5", 0.65, "Bb3"], ["C5", 0.35, null], ["Bb4", 0.65, null], ["A4", 0.35, null], ["G4", 1.8, "G3"],
+    // "Let it snow, let it snow, let it snow!"
+    ["E5", 0.55, "C3"], ["D5", 0.45, null], ["C5", 0.9, null],
+    ["C5", 0.55, "G3"], ["Bb4", 0.45, null], ["A4", 0.9, "F3"],
+    ["A4", 0.55, "C3"], ["G4", 0.45, null], ["F4", 2.2, "F3"],
+    // B: "When we finally kiss goodnight"
+    ["E4", 0.5, null], ["G4", 0.5, null],
+    ["F4", 0.65, "C3"], ["F4", 0.35, null], ["E4", 0.5, null], ["D4", 0.5, null], ["C4", 1.0, "G3"], ["E4", 1.5, "C3"],
+    // "How I'll hate going out in the storm"
+    ["E4", 0.5, null], ["G4", 0.5, null],
+    ["F4", 0.65, "G3"], ["E4", 0.35, null], ["D4", 0.5, null], ["C4", 0.5, null], ["D4", 0.8, "G3"], ["E4", 1.6, "C3"],
+    // "But if you'll really hold me tight"
+    ["E4", 0.5, null], ["G4", 0.5, null],
+    ["F4", 0.65, "C3"], ["F4", 0.35, null], ["E4", 0.5, null], ["D4", 0.5, null], ["C4", 1.0, "G3"], ["D4", 1.5, "C3"],
+    // "All the way home I'll be warm!"
+    ["E4", 0.5, null], ["F4", 0.5, null],
+    ["G4", 0.65, "G3"], ["A4", 0.35, null], ["G4", 0.65, null], ["F4", 0.35, null], ["E4", 0.65, "C3"], ["D4", 0.35, null], ["C4", 2.0, "C3"],
+    // Final A: "And since we've no place to go / Let it snow, let it snow, let it snow!"
+    ["C4", 0.5, null], ["C4", 0.5, null],
+    ["C5", 0.65, "F3"], ["C5", 0.35, null], ["Bb4", 0.65, null], ["A4", 0.35, null], ["G4", 1.0, "C4"],
+    ["F4", 1.0, "F3"], ["C4", 1.5, null],
+    ["D4", 0.5, null], ["D5", 0.5, null],
+    ["D5", 0.65, "Bb3"], ["C5", 0.35, null], ["Bb4", 0.65, null], ["A4", 0.35, null], ["G4", 1.8, "G3"],
+    ["E5", 0.55, "C3"], ["D5", 0.45, null], ["C5", 0.9, null],
+    ["C5", 0.55, "G3"], ["Bb4", 0.45, null], ["A4", 0.9, "F3"],
+    ["A4", 0.55, "C3"], ["G4", 0.45, null], ["F4", 2.6, "F3"]
   ];
-  var BEAT_SEC = 0.44;
+  var BEAT_SEC = 0.45;
   var noteIdx = 0;
 
   function ensureAudio() {
