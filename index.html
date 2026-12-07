@@ -8,10 +8,15 @@
 </head>
 <body>
 <header class="bar">
-  <h1 class="brand">ML Escape Room</h1>
+  <h1 class="brand" id="brand-title">ML Escape Room</h1>
   <nav class="bar-links" aria-label="Game tools">
-    <a class="btn btn-ghost" href="rooms/demo/" target="_blank" rel="noopener">Example room</a>
-    <a class="btn btn-ghost" href="check.html" target="_blank" rel="noopener">Check rooms</a>
+    <div class="lang-switch" role="group" aria-label="Language / Язык / Til">
+      <button type="button" data-lang="en" aria-pressed="true">ENG</button>
+      <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      <button type="button" data-lang="uz" aria-pressed="false">UZB</button>
+    </div>
+    <a class="btn btn-ghost" id="nav-example" href="rooms/demo/" target="_blank" rel="noopener">Example room</a>
+    <a class="btn btn-ghost" id="nav-check" href="check.html" target="_blank" rel="noopener">Check rooms</a>
     <button class="btn btn-ghost" id="restart" type="button">Restart</button>
   </nav>
 </header>
@@ -20,7 +25,7 @@
   <!-- Start screen -->
   <section id="screen-start" class="screen" hidden>
     <h2 id="team-name" class="team-name"></h2>
-    <p class="lead">Solve each room to get its code word. Type the code under the room to open the next door.</p>
+    <p class="lead" id="start-lead">Solve each room to get its code word. Type the code under the room to open the next door.</p>
     <ol id="room-list" class="room-list"></ol>
     <p id="start-note" class="note" role="status"></p>
     <button class="btn btn-primary" id="start" type="button"></button>
@@ -32,10 +37,10 @@
     <h2 id="room-heading" class="room-heading"></h2>
     <iframe id="room-frame" class="room-frame" title="Current room"></iframe>
     <form id="lock" class="lock" autocomplete="off">
-      <label for="code-input">Code word</label>
+      <label for="code-input" id="code-label">Code word</label>
       <div class="lock-row">
         <input id="code-input" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" aria-describedby="lock-msg">
-        <button class="btn btn-primary" type="submit">Open door</button>
+        <button class="btn btn-primary" id="open-door" type="submit">Open door</button>
       </div>
       <p id="lock-msg" class="lock-msg" role="status"></p>
     </form>
@@ -43,7 +48,7 @@
 
   <!-- Final screen -->
   <section id="screen-end" class="screen" hidden>
-    <h2 class="escaped">You escaped</h2>
+    <h2 class="escaped" id="end-title">You escaped</h2>
     <p class="lead" id="end-lead"></p>
     <ul id="summary" class="summary"></ul>
   </section>
