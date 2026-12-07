@@ -17,14 +17,17 @@
   p { margin:6px 0; }
   .muted { color:var(--muted); }
   .goal { border:1px solid var(--accent); border-radius:8px; padding:10px 12px; margin:10px 0; background:var(--panel); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin:12px 0; }
-  label.feat { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); cursor:pointer; }
-  label.feat:hover { border-color:var(--accent); }
-  label.feat input { margin-top:4px; width:18px; height:18px; accent-color:var(--accent); flex-shrink:0; cursor:pointer; }
-  .fname { font-weight:700; display:block; font-family:Consolas,"Liberation Mono",monospace; font-size:.95rem; }
-  .fdesc { display:block; font-size:.86rem; color:var(--muted); margin-top:2px; }
-  .fex { display:inline-block; margin-top:4px; font-size:.8rem; color:#cdd7ea; background:#252f42; padding:1px 6px; border-radius:4px; }
-  button.action { font:inherit; padding:8px 14px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:600; cursor:pointer; margin-top:4px; }
+  .qcard { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:12px 0; background:#161c28; }
+  .qcard h2 { font-size:1.02rem; margin:0 0 6px; color:var(--accent); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-top:8px; }
+  label.feat, label.opt { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:9px 11px; background:var(--panel); cursor:pointer; }
+  label.feat:hover, label.opt:hover { border-color:var(--accent); }
+  label.feat input, label.opt input { margin-top:4px; width:17px; height:17px; accent-color:var(--accent); flex-shrink:0; cursor:pointer; }
+  .opts { display:grid; gap:7px; margin-top:8px; }
+  .fname { font-weight:700; display:block; font-family:Consolas,"Liberation Mono",monospace; font-size:.93rem; }
+  .fdesc { display:block; font-size:.85rem; color:var(--muted); margin-top:2px; }
+  .fex { display:inline-block; margin-top:4px; font-size:.78rem; color:#cdd7ea; background:#252f42; padding:1px 6px; border-radius:4px; }
+  button.action { font:inherit; padding:8px 16px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:700; cursor:pointer; margin-top:4px; }
   :focus-visible { outline:3px solid #8ec5ff; outline-offset:2px; }
   #feedback { min-height:1.5em; font-weight:600; margin-top:10px; }
   #feedback.bad { color:var(--bad); }
@@ -48,7 +51,23 @@
 
 <div class="goal" id="r-goal"></div>
 
-<div class="grid" id="features" role="group" aria-label="Candidate customer columns"></div>
+<section class="qcard">
+  <h2 id="q1-h"></h2>
+  <p class="muted" id="q1-p"></p>
+  <div class="grid" id="features" role="group" aria-label="Candidate customer columns"></div>
+</section>
+
+<section class="qcard">
+  <h2 id="q2-h"></h2>
+  <p class="muted" id="q2-p"></p>
+  <div class="opts" id="q2-opts" role="radiogroup"></div>
+</section>
+
+<section class="qcard">
+  <h2 id="q3-h"></h2>
+  <p class="muted" id="q3-p"></p>
+  <div class="opts" id="q3-opts" role="radiogroup"></div>
+</section>
 
 <button class="action" id="check" type="button"></button>
 <p id="feedback" role="status"></p>
@@ -73,83 +92,137 @@
     en: {
       title: "The Time-Traveler Trap",
       sub: "A retention team wants to predict which active customers will cancel <strong>before</strong> calling them.",
-      goal: "<strong>Goal:</strong> Tick <strong>only</strong> the columns that are already known <em>before</em> the call. Leave out any column recorded after a customer leaves (target leakage).",
-      btn: "Check features",
+      goal: "<strong>Goal (3 questions):</strong> Answer all 3 leakage questions correctly to unlock the room code.",
+      q1h: "Question 1 of 3 · Pre-call features",
+      q1p: "Tick only the columns already known before calling an active customer. Leave out post-outcome leakage.",
+      q2h: "Question 2 of 3 · Fitting preprocessing steps",
+      q2p: "You want to fill missing tenure values with the mean (or fit a scaler). Which rows may be used to compute that mean?",
+      q2o: {
+        all: "All rows (train + validation + test) before splitting",
+        train: "Training rows only, then apply that same mean to validation and test",
+        val: "Validation rows only, because they are closer to production"
+      },
+      q3h: "Question 3 of 3 · Production surprise",
+      q3p: "A teammate adds refund_issued_amount (recorded after cancellation) and offline accuracy jumps from 74% to 99%. What happens in real use on active customers?",
+      q3o: {
+        drop: "It drops sharply because active customers do not have a post-cancellation refund yet",
+        stay: "It stays at 99% because the model already learned the pattern",
+        thresh: "Raising the decision threshold fixes it completely"
+      },
+      btn: "Check all 3 answers",
       exitLabel: "The door code is:",
       exitHint: "Type this code under the room to open the door.",
-      lesson: "Lesson link: M3C5, leakage. A feature recorded only after the outcome is not known at prediction time, so using it as a model input causes target leakage.",
-      msgEmpty: "Select the columns that are safe to use before calling the customer.",
-      msgLeak: function (c) { return "Leakage detected in \"" + c.id + "\": " + c.why.en; },
-      msgMissed: function (c) { return "You left out \"" + c.id + "\", which IS safe: " + c.why.en; },
-      msgWin: "Clean feature set! All 4 selected columns exist before the call, with zero future leakage."
+      lesson: "Lesson link: M3C5, leakage. A feature recorded only after the outcome is not known at prediction time, and preparation stats (like mean/scaler) must be fitted on training rows only.",
+      msgQ1Empty: "Question 1: Select the safe columns known before calling the customer.",
+      msgQ1Leak: function (c) { return "Question 1 — Leakage in \"" + c.id + "\": " + c.why.en; },
+      msgQ1Missed: function (c) { return "Question 1 — You left out \"" + c.id + "\", which IS safe: " + c.why.en; },
+      msgQ2Empty: "Question 2: Choose which rows may be used to fit the mean/scaler.",
+      msgQ2Bad: "Question 2: Using validation or test rows when computing the mean leaks validation info into training. Fit on training rows only.",
+      msgQ3Empty: "Question 3: Choose what happens to that 99% accuracy in production.",
+      msgQ3Bad: "Question 3: Active customers haven't cancelled yet, so refund_issued_amount is empty/unavailable at prediction time — accuracy drops sharply.",
+      msgWin: "All 3 questions solved! Zero future leakage and clean train-only preprocessing."
     },
     ru: {
       title: "Ловушка из будущего",
       sub: "Команда удержания хочет предсказать, кто из активных клиентов уйдёт, <strong>до</strong> звонка.",
-      goal: "<strong>Цель:</strong> Отметьте <strong>только</strong> те столбцы, которые известны <em>до</em> звонка. Не выбирайте данные, появляющиеся уже после ухода клиента (утечка / leakage).",
-      btn: "Проверить признаки",
+      goal: "<strong>Цель (3 вопроса):</strong> Ответьте правильно на все 3 вопроса об утечке данных (leakage), чтобы получить код.",
+      q1h: "Вопрос 1 из 3 · Признаки до звонка",
+      q1p: "Отметьте только те столбцы, которые известны до звонка активному клиенту. Исключите данные после ухода.",
+      q2h: "Вопрос 2 из 3 · Подготовка данных",
+      q2p: "Нужно заполнить пропуски в tenure средним значением (или обучить scaler). По каким строкам его можно вычислять?",
+      q2o: {
+        all: "По всем строкам (train + validation + test) до разбиения",
+        train: "Только по строкам train, а затем применить это же среднее к validation и test",
+        val: "Только по validation, так как они ближе к продакшену"
+      },
+      q3h: "Вопрос 3 из 3 · В реальной работе",
+      q3p: "Коллега добавил refund_issued_amount (записывается после отмены), и точность выросла с 74% до 99%. Что случится при прогнозе по активным клиентам?",
+      q3o: {
+        drop: "Точность резко упадёт, так как у активных клиентов ещё нет возврата после отмены",
+        stay: "Останется 99%, ведь модель уже выучила закономерность",
+        thresh: "Достаточно поднять порог решения, и всё заработает"
+      },
+      btn: "Проверить все 3 ответа",
       exitLabel: "Код двери:",
       exitHint: "Введите этот код под комнатой, чтобы открыть дверь.",
-      lesson: "Lesson link (Ссылка на урок): M3C5, утечка данных. Признак, записанный только после исхода, неизвестен в момент прогноза — это вызывает target leakage.",
-      msgEmpty: "Выберите столбцы, которые безопасно использовать до звонка клиенту.",
-      msgLeak: function (c) { return "Найдена утечка в \"" + c.id + "\": " + c.why.ru; },
-      msgMissed: function (c) { return "Вы пропустили безопасный столбец \"" + c.id + "\": " + c.why.ru; },
-      msgWin: "Чистый набор признаков! Все 4 выбранных столбца известны до звонка, утечки из будущего нет."
+      lesson: "Lesson link (Ссылка на урок): M3C5, утечка данных. Признаки после исхода недоступны при прогнозе, а статистики (среднее, scaler) вычисляются только на train.",
+      msgQ1Empty: "Вопрос 1: Выберите безопасные столбцы, известные до звонка.",
+      msgQ1Leak: function (c) { return "Вопрос 1 — Утечка в \"" + c.id + "\": " + c.why.ru; },
+      msgQ1Missed: function (c) { return "Вопрос 1 — Вы пропустили безопасный столбец \"" + c.id + "\": " + c.why.ru; },
+      msgQ2Empty: "Вопрос 2: Выберите, по каким строкам можно считать среднее/scaler.",
+      msgQ2Bad: "Вопрос 2: Вычисление среднего по validation или test вносит утечку. Подгоняйте статистики только на train.",
+      msgQ3Empty: "Вопрос 3: Выберите, что произойдёт с точностью 99% в продакшене.",
+      msgQ3Bad: "Вопрос 3: Активные клиенты ещё не отменяли подписку — суммы возврата нет в момент прогноза, поэтому качество резко упадёт.",
+      msgWin: "Все 3 вопроса решены! Никакой утечки из будущего и чистая подготовка только на train."
     },
     uz: {
       title: "Kelajakdan kelgan tuzoq",
       sub: "Jamoa faol mijozlardan qaysi biri ketishini unga qo‘ng‘iroq qilishdan <strong>oldin</strong> bashorat qilmoqchi.",
-      goal: "<strong>Maqsad:</strong> Qo‘ng‘iroqdan <em>oldin</em> aniq ma’lum bo‘lgan ustunlarnigina belgilang. Mijoz ketganidan keyin yoziladigan (leakage) ustunlarni qoldiring.",
-      btn: "Belgilarni tekshirish",
+      goal: "<strong>Maqsad (3 ta savol):</strong> Kodni ochish uchun data leakage bo‘yicha barcha 3 ta savolga to‘g‘ri javob bering.",
+      q1h: "1-savol (3 tadan) · Qo‘ng‘iroqdan oldingi belgilar",
+      q1p: "Faol mijozga qo‘ng‘iroq qilishdan oldin aniq ma’lum bo‘lgan ustunlarnigina belgilang. Natijadan keyingi ustunlarni qoldiring.",
+      q2h: "2-savol (3 tadan) · Tayyorlov bosqichi (mean/scaler)",
+      q2p: "Bo‘sh tenure qiymatlarini o‘rtacha qiymat bilan to‘ldirish (yoki scaler moslash) kerak. O‘rtachani qaysi qatorlardan hisoblash mumkin?",
+      q2o: {
+        all: "Bo‘lishdan oldin barcha qatorlardan (train + validation + test)",
+        train: "Faqat train qatorlaridan hisoblab, o‘sha qiymatni validation va test ga qo‘llash",
+        val: "Faqat validation qatorlaridan, chunki ular yangiroq"
+      },
+      q3h: "3-savol (3 tadan) · Amaliyotdagi natija",
+      q3p: "Jamoadoshingiz refund_issued_amount (bekor qilishdan keyin yoziladigan summa) ustunini qo‘shdi va aniqlik 74% dan 99% ga chiqdi. Faol mijozlarda nima bo‘ladi?",
+      q3o: {
+        drop: "Aniqlik keskin tushib ketadi, chunki faol mijozlarda hali bekor qilishdan keyingi qaytarim yo‘q",
+        stay: "99% ligicha qoladi, chunki model qonuniyatni o‘rganib bo‘lgan",
+        thresh: "Qaror chegarasini oshirsak hammasi tuzaladi"
+      },
+      btn: "3 ta javobni tekshirish",
       exitLabel: "Eshik kodi:",
       exitHint: "Eshikni ochish uchun bu kodni xona ostiga kiriting.",
-      lesson: "Lesson link (Dars havolasi): M3C5, leakage. Natijadan keyingina yoziladigan belgi bashorat paytida ma’lum bo‘lmaydi, uni ishlatish target leakage keltirib chiqaradi.",
-      msgEmpty: "Qo‘ng‘iroqdan oldin ishlatish xavfsiz bo‘lgan ustunlarni tanlang.",
-      msgLeak: function (c) { return "\"" + c.id + "\" ustunida leakage bor: " + c.why.uz; },
-      msgMissed: function (c) { return "\"" + c.id + "\" ni qoldirib ketdingiz, holbuki u xavfsiz: " + c.why.uz; },
-      msgWin: "Toza belgilar to‘plami! Tanlangan barcha 4 ustun qo‘ng‘iroqdan oldin ma’lum, kelajakdan leakage yo‘q."
+      lesson: "Lesson link (Dars havolasi): M3C5, leakage. Natijadan keyin yoziladigan belgi bashorat paytida mavjud bo‘lmaydi, o‘rtacha/scaler kabi tayyorlovlar esa faqat train qatorlarida hisoblanadi.",
+      msgQ1Empty: "1-savol: Qo‘ng‘iroqdan oldin xavfsiz bo‘lgan ustunlarni tanlang.",
+      msgQ1Leak: function (c) { return "1-savol — \"" + c.id + "\" ustunida leakage bor: " + c.why.uz; },
+      msgQ1Missed: function (c) { return "1-savol — \"" + c.id + "\" ni qoldirib ketdingiz, holbuki u xavfsiz: " + c.why.uz; },
+      msgQ2Empty: "2-savol: O‘rtacha/scaler ni qaysi qatorlardan hisoblashni tanlang.",
+      msgQ2Bad: "2-savol: Validation yoki test qatorlaridan foydalanish leakage beradi. Uni faqat train qatorlarida hisoblang.",
+      msgQ3Empty: "3-savol: Amaliyotda 99% aniqlik bilan nima sodir bo‘lishini tanlang.",
+      msgQ3Bad: "3-savol: Faol mijozlar hali obunani bekor qilmagan, demak bashorat paytida refund_issued_amount bo‘lmaydi — sifat keskin tushadi.",
+      msgWin: "Barcha 3 ta savol yechildi! Kelajakdan leakage yo‘q va faqat train asosida toza tayyorlov."
     }
   };
 
   var columns = [
     {
-      id: "tenure_months",
-      allowed: true,
+      id: "tenure_months", allowed: true,
       desc: { en: "Months since the customer signed up.", ru: "Сколько месяцев клиент пользуется сервисом.", uz: "Mijoz ro‘yxatdan o‘tganidan beri o‘tgan oylar." },
       example: { en: "e.g. 14 months", ru: "напр., 14 мес.", uz: "mas., 14 oy" },
       why: { en: "Known from signup date before any retention call.", ru: "Известно с даты регистрации до любого звонка.", uz: "Ro‘yxatdan o‘tilgan sanadan beri ma’lum." }
     },
     {
-      id: "cancellation_reason",
-      allowed: false,
+      id: "cancellation_reason", allowed: false,
       desc: { en: "Reason selected by the customer in the cancel form.", ru: "Причина, указанная клиентом в форме отмены подписки.", uz: "Mijoz obunani bekor qilish formasida tanlagan sabab." },
       example: { en: "e.g. \"Too expensive\"", ru: "напр., «Слишком дорого»", uz: "mas., «Juda qimmat»" },
       why: { en: "Recorded only AFTER a customer cancels — an active customer has no cancellation reason yet.", ru: "Появляется только ПОСЛЕ отмены — у активного клиента причины ухода ещё нет.", uz: "Faqat mijoz bekor qilganidan KEYIN yoziladi — faol mijozda hali bu sabab yo‘q." }
     },
     {
-      id: "monthly_plan",
-      allowed: true,
+      id: "monthly_plan", allowed: true,
       desc: { en: "Current subscription tier on the account.", ru: "Текущий тарифный план на аккаунте.", uz: "Akkauntdagi joriy tarif rejasi." },
       example: { en: "e.g. Pro", ru: "напр., Pro", uz: "mas., Pro" },
       why: { en: "Known on the customer's active account before the call.", ru: "Известно из активного профиля до звонка.", uz: "Qo‘ng‘iroqdan oldin faol akkauntda ko‘rinib turadi." }
     },
     {
-      id: "support_tickets_30d",
-      allowed: true,
+      id: "support_tickets_30d", allowed: true,
       desc: { en: "Number of help tickets opened in the past 30 days.", ru: "Количество обращений в поддержку за последние 30 дней.", uz: "Oxirgi 30 kunda yordam xizmatiga yuborilgan murojaatlar soni." },
       example: { en: "e.g. 3 tickets", ru: "напр., 3 заявки", uz: "mas., 3 ta murojaat" },
       why: { en: "Already logged in support history before the call.", ru: "Уже зафиксировано в истории поддержки до звонка.", uz: "Qo‘ng‘iroqdan oldin qo‘llab-quvvatlash tarixida mavjud." }
     },
     {
-      id: "final_exit_survey_score",
-      allowed: false,
+      id: "final_exit_survey_score", allowed: false,
       desc: { en: "Rating from the goodbye email sent after account closure.", ru: "Оценка из прощального письма после закрытия аккаунта.", uz: "Akkaunt yopilgandan keyin yuborilgan xayrlashuv so‘rovnomasidagi baho." },
       example: { en: "e.g. 2 / 5", ru: "напр., 2 / 5", uz: "mas., 2 / 5" },
       why: { en: "Collected only AFTER the account is closed — using it leaks the future outcome.", ru: "Собирается только ПОСЛЕ закрытия аккаунта — это утечка будущего исхода.", uz: "Faqat akkaunt yopilganidan KEYIN yig‘iladi — kelajakdagi natijani sizdiradi." }
     },
     {
-      id: "autopay_enabled",
-      allowed: true,
+      id: "autopay_enabled", allowed: true,
       desc: { en: "Whether automatic card billing is currently turned on.", ru: "Включено ли сейчас автосписание с карты.", uz: "Hozir kartadan avtomatik to‘lov yoqilganmi." },
       example: { en: "e.g. Yes", ru: "напр., Да", uz: "mas., Ha" },
       why: { en: "Current billing setting, known before the call.", ru: "Текущая настройка оплаты, известная до звонка.", uz: "Qo‘ng‘iroqdan oldin ma’lum bo‘lgan joriy to‘lov sozlamasi." }
@@ -157,10 +230,11 @@
   ];
 
   var lang = "en";
-  var lastState = null; // { kind: "empty"|"leak"|"missed"|"win", col?: obj }
+  var lastState = null;
   var container = document.getElementById("features");
   var feedback = document.getElementById("feedback");
   var refs = [];
+  var q2Spans = {}, q3Spans = {};
 
   function detectLang() {
     try {
@@ -178,36 +252,53 @@
     var cb = document.createElement("input");
     cb.type = "checkbox";
     cb.value = col.id;
-
     var textWrap = document.createElement("span");
-    var nameEl = document.createElement("span");
-    nameEl.className = "fname";
-    nameEl.textContent = col.id;
-    var descEl = document.createElement("span");
-    descEl.className = "fdesc";
-    var exEl = document.createElement("span");
-    exEl.className = "fex";
-
-    textWrap.appendChild(nameEl);
-    textWrap.appendChild(descEl);
-    textWrap.appendChild(exEl);
-    lbl.appendChild(cb);
-    lbl.appendChild(textWrap);
+    var nameEl = document.createElement("span"); nameEl.className = "fname"; nameEl.textContent = col.id;
+    var descEl = document.createElement("span"); descEl.className = "fdesc";
+    var exEl = document.createElement("span"); exEl.className = "fex";
+    textWrap.appendChild(nameEl); textWrap.appendChild(descEl); textWrap.appendChild(exEl);
+    lbl.appendChild(cb); lbl.appendChild(textWrap);
     container.appendChild(lbl);
     refs.push({ col: col, cb: cb, descEl: descEl, exEl: exEl });
   });
 
+  function buildRadios(hostId, name, keys, store) {
+    var host = document.getElementById(hostId);
+    keys.forEach(function (k) {
+      var lbl = document.createElement("label");
+      lbl.className = "opt";
+      var r = document.createElement("input");
+      r.type = "radio"; r.name = name; r.value = k;
+      var sp = document.createElement("span");
+      store[k] = sp;
+      lbl.appendChild(r); lbl.appendChild(sp);
+      host.appendChild(lbl);
+    });
+  }
+  buildRadios("q2-opts", "q2", ["all", "train", "val"], q2Spans);
+  buildRadios("q3-opts", "q3", ["drop", "stay", "thresh"], q3Spans);
+
+  function pickedRadio(name) {
+    var el = document.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
+
   function renderFeedback() {
     var tr = T[lang];
-    if (!lastState) {
-      feedback.textContent = "";
-      feedback.className = "";
+    if (!lastState) { feedback.textContent = ""; feedback.className = ""; return; }
+    if (lastState.kind === "win") {
+      feedback.textContent = tr.msgWin;
+      feedback.className = "good";
       return;
     }
-    if (lastState.kind === "empty") { feedback.textContent = tr.msgEmpty; feedback.className = "bad"; }
-    else if (lastState.kind === "leak") { feedback.textContent = tr.msgLeak(lastState.col); feedback.className = "bad"; }
-    else if (lastState.kind === "missed") { feedback.textContent = tr.msgMissed(lastState.col); feedback.className = "bad"; }
-    else if (lastState.kind === "win") { feedback.textContent = tr.msgWin; feedback.className = "good"; }
+    feedback.className = "bad";
+    if (lastState.kind === "q1empty") { feedback.textContent = tr.msgQ1Empty; }
+    else if (lastState.kind === "q1leak") { feedback.textContent = tr.msgQ1Leak(lastState.col); }
+    else if (lastState.kind === "q1missed") { feedback.textContent = tr.msgQ1Missed(lastState.col); }
+    else if (lastState.kind === "q2empty") { feedback.textContent = tr.msgQ2Empty; }
+    else if (lastState.kind === "q2bad") { feedback.textContent = tr.msgQ2Bad; }
+    else if (lastState.kind === "q3empty") { feedback.textContent = tr.msgQ3Empty; }
+    else if (lastState.kind === "q3bad") { feedback.textContent = tr.msgQ3Bad; }
   }
 
   function applyLang(next, notifyParent) {
@@ -220,14 +311,19 @@
     document.getElementById("r-title").textContent = tr.title;
     document.getElementById("r-sub").innerHTML = tr.sub;
     document.getElementById("r-goal").innerHTML = tr.goal;
+    document.getElementById("q1-h").textContent = tr.q1h;
+    document.getElementById("q1-p").textContent = tr.q1p;
+    document.getElementById("q2-h").textContent = tr.q2h;
+    document.getElementById("q2-p").textContent = tr.q2p;
+    document.getElementById("q3-h").textContent = tr.q3h;
+    document.getElementById("q3-p").textContent = tr.q3p;
+    refs.forEach(function (r) { r.descEl.textContent = r.col.desc[lang]; r.exEl.textContent = r.col.example[lang]; });
+    Object.keys(q2Spans).forEach(function (k) { q2Spans[k].textContent = tr.q2o[k]; });
+    Object.keys(q3Spans).forEach(function (k) { q3Spans[k].textContent = tr.q3o[k]; });
     document.getElementById("check").textContent = tr.btn;
     document.getElementById("exit-label").textContent = tr.exitLabel;
     document.getElementById("exit-hint").textContent = tr.exitHint;
     document.getElementById("r-lesson").textContent = tr.lesson;
-    refs.forEach(function (r) {
-      r.descEl.textContent = r.col.desc[lang];
-      r.exEl.textContent = r.col.example[lang];
-    });
     document.querySelectorAll(".lang-switch button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
     });
@@ -239,33 +335,25 @@
 
   function check() {
     var picked = refs.filter(function (r) { return r.cb.checked; });
-    if (picked.length === 0) {
-      lastState = { kind: "empty" };
-      renderFeedback();
-      return;
-    }
-
+    if (picked.length === 0) { lastState = { kind: "q1empty" }; renderFeedback(); return; }
     var leaked = refs.filter(function (r) { return !r.col.allowed && r.cb.checked; });
-    if (leaked.length > 0) {
-      lastState = { kind: "leak", col: leaked[0].col };
-      renderFeedback();
-      return;
-    }
-
+    if (leaked.length > 0) { lastState = { kind: "q1leak", col: leaked[0].col }; renderFeedback(); return; }
     var missed = refs.filter(function (r) { return r.col.allowed && !r.cb.checked; });
-    if (missed.length > 0) {
-      lastState = { kind: "missed", col: missed[0].col };
-      renderFeedback();
-      return;
-    }
+    if (missed.length > 0) { lastState = { kind: "q1missed", col: missed[0].col }; renderFeedback(); return; }
+
+    var q2 = pickedRadio("q2");
+    if (!q2) { lastState = { kind: "q2empty" }; renderFeedback(); return; }
+    if (q2 !== "train") { lastState = { kind: "q2bad" }; renderFeedback(); return; }
+
+    var q3 = pickedRadio("q3");
+    if (!q3) { lastState = { kind: "q3empty" }; renderFeedback(); return; }
+    if (q3 !== "drop") { lastState = { kind: "q3bad" }; renderFeedback(); return; }
 
     lastState = { kind: "win" };
     renderFeedback();
     document.getElementById("exit-code").textContent = CODE;
     document.getElementById("exit-box").className = "on";
-    try {
-      parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*");
-    } catch (e) { /* ignore */ }
+    try { parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*"); } catch (e) { /* ignore */ }
   }
 
   document.querySelectorAll(".lang-switch button").forEach(function (b) {

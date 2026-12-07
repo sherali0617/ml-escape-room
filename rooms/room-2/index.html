@@ -17,15 +17,21 @@
   p { margin:6px 0; }
   .muted { color:var(--muted); }
   .goal { border:1px solid var(--accent); border-radius:8px; padding:10px 12px; margin:10px 0; background:var(--panel); }
-  .ctl { margin:12px 0; }
-  .presets { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
+  .qcard { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:12px 0; background:#161c28; }
+  .qcard h2 { font-size:1.02rem; margin:0 0 6px; color:var(--accent); }
+  .ctl { margin:10px 0; }
+  .presets { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 10px; }
   .preset { font:inherit; background:#252f42; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; min-height:34px; font-size:.85rem; cursor:pointer; }
   .preset:hover { border-color:var(--accent); }
   input[type=range] { width:100%; max-width:28rem; }
   .chart-wrap { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin:10px 0; overflow-x:auto; }
   svg { width:100%; max-width:560px; height:auto; display:block; }
   .stats { display:flex; flex-wrap:wrap; gap:8px 24px; margin:8px 0; }
-  button.action { font:inherit; padding:8px 14px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:600; cursor:pointer; }
+  .opts { display:grid; gap:7px; margin-top:8px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:9px 11px; background:var(--panel); cursor:pointer; }
+  label.opt:hover { border-color:var(--accent); }
+  label.opt input { margin-top:4px; width:17px; height:17px; accent-color:var(--accent); flex-shrink:0; cursor:pointer; }
+  button.action { font:inherit; padding:8px 16px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:700; cursor:pointer; margin-top:4px; }
   :focus-visible { outline:3px solid #8ec5ff; outline-offset:2px; }
   #feedback { min-height:1.5em; font-weight:600; margin-top:10px; }
   #feedback.bad { color:var(--bad); }
@@ -49,24 +55,38 @@
 
 <div class="goal" id="r-goal"></div>
 
-<div class="ctl">
-  <label for="rate"><strong id="r-rate-lbl">Learning rate:</strong> <span id="rval">0.01</span></label><br>
-  <input id="rate" type="range" min="0.01" max="1.15" step="0.01" value="0.01">
-  <div class="presets" aria-label="Lesson test rates">
-    <button type="button" class="preset" id="p-slow" data-rate="0.01"></button>
-    <button type="button" class="preset" id="p-over" data-rate="1.10"></button>
+<section class="qcard">
+  <h2 id="q1-h"></h2>
+  <p class="muted" id="q1-p"></p>
+  <div class="ctl">
+    <label for="rate"><strong id="r-rate-lbl">Learning rate:</strong> <span id="rval">0.01</span></label><br>
+    <input id="rate" type="range" min="0.01" max="1.15" step="0.01" value="0.01">
+    <div class="presets" aria-label="Lesson test rates">
+      <button type="button" class="preset" id="p-slow" data-rate="0.01"></button>
+      <button type="button" class="preset" id="p-over" data-rate="1.10"></button>
+    </div>
   </div>
-</div>
+  <div class="chart-wrap">
+    <svg id="chart" viewBox="0 0 560 220" role="img" aria-label="Path of b over 8 updates"></svg>
+  </div>
+  <div class="stats" aria-live="polite">
+    <span><span id="lbl-after"></span> <strong id="final-b">42.98</strong></span>
+    <span><span id="lbl-dist"></span> <strong id="dist">17.02</strong> <span id="lbl-need"></span></span>
+    <span><span id="lbl-sq"></span> <strong id="sqerr">289.52</strong></span>
+  </div>
+</section>
 
-<div class="chart-wrap">
-  <svg id="chart" viewBox="0 0 560 220" role="img" aria-label="Path of b over 8 updates"></svg>
-</div>
+<section class="qcard">
+  <h2 id="q2-h"></h2>
+  <p class="muted" id="q2-p"></p>
+  <div class="opts" id="q2-opts" role="radiogroup"></div>
+</section>
 
-<div class="stats" aria-live="polite">
-  <span><span id="lbl-after"></span> <strong id="final-b">42.98</strong></span>
-  <span><span id="lbl-dist"></span> <strong id="dist">17.02</strong> <span id="lbl-need"></span></span>
-  <span><span id="lbl-sq"></span> <strong id="sqerr">289.52</strong></span>
-</div>
+<section class="qcard">
+  <h2 id="q3-h"></h2>
+  <p class="muted" id="q3-p"></p>
+  <div class="opts" id="q3-opts" role="radiogroup"></div>
+</section>
 
 <button class="action" id="check" type="button"></button>
 <p id="feedback" role="status"></p>
@@ -94,7 +114,9 @@
     en: {
       title: "The Step Size Lab",
       sub: "Prediction <code>b</code> starts at <strong>40</strong>, target is <strong>60</strong>, and each of 8 updates moves opposite the gradient: <code>b = b - rate &times; 2 &times; (b - 60)</code>.",
-      goal: "<strong>Goal:</strong> Pick a learning rate so that after <strong>8 updates</strong>, <code>b</code> finishes within <strong>5</strong> of the target (between <strong>55</strong> and <strong>65</strong>).",
+      goal: "<strong>Goal (3 questions):</strong> Tune the learning rate and answer both gradient questions to get the code.",
+      q1h: "Question 1 of 3 · Tune the learning rate",
+      q1p: "Pick a learning rate so that after 8 updates, b finishes within 5 of 60 (between 55 and 65).",
       rateLbl: "Learning rate:",
       pSlow: "Lesson slow (0.01)",
       pOver: "Lesson overshoot (1.10)",
@@ -102,19 +124,39 @@
       dist: "Distance from 60:",
       need: "(need ≤ 5.00)",
       sq: "Squared error:",
-      btn: "Check learning rate",
+      q2h: "Question 2 of 3 · Direction of the step",
+      q2p: "At b = 40 (target 60), the slope 2 × (b − 60) is −40 (negative). Using b = b − rate × slope, which way does b move?",
+      q2o: {
+        up: "Upward toward 60, because subtracting a negative step increases b",
+        down: "Downward below 40, because a negative slope always lowers b",
+        stay: "It stays at 40 regardless of rate"
+      },
+      q3h: "Question 3 of 3 · Why rate = 1.10 fails",
+      q3p: "With rate = 1.10, b jumps 40 → 84 → 31.2 → ... and ends at −26.00 after 8 updates. Why?",
+      q3o: {
+        small: "The learning rate is too small, so b barely moves",
+        over: "The learning rate is too large, so each step overshoots 60 and error grows",
+        target: "Target 60 is unreachable by gradient descent"
+      },
+      btn: "Check all 3 answers",
       exitLabel: "The door code is:",
       exitHint: "Type this code under the room to open the door.",
       lesson: "Lesson link: M4C1, gradient descent and learning rate. Steps go opposite to the error slope: too small a learning rate crawls slowly, while too large a rate overshoots and increases the error.",
-      msgDiverge: function (r, l) { return "Rate " + r + " is too large: b overshoots 60 on every step and diverges to " + l + ". Lower the learning rate below 1.00."; },
-      msgBounce: function (r, l, d) { return "Rate " + r + " bounces back and forth across 60 and lands at " + l + " (distance " + d + "). Lower the rate slightly."; },
-      msgSlow: function (r, l, d) { return "Rate " + r + " moves too slowly: after 8 updates b is only at " + l + " (distance " + d + "). Increase the learning rate."; },
-      msgWin: function (r, l, d) { return "Solved! At rate " + r + ", b reaches " + l + " (within " + d + " of 60)."; }
+      msgDiverge: function (r, l) { return "Question 1: Rate " + r + " is too large — b overshoots 60 and diverges to " + l + ". Lower rate below 1.00."; },
+      msgBounce: function (r, l, d) { return "Question 1: Rate " + r + " bounces across 60 and lands at " + l + " (distance " + d + "). Lower rate slightly."; },
+      msgSlow: function (r, l, d) { return "Question 1: Rate " + r + " moves too slowly — after 8 updates b is only " + l + " (distance " + d + "). Increase rate."; },
+      msgQ2Empty: "Question 2: Pick which direction b moves when the slope is negative.",
+      msgQ2Bad: "Question 2: Check b − rate × (−40): subtracting a negative number ADDS to b, moving it up toward 60.",
+      msgQ3Empty: "Question 3: Pick why rate = 1.10 ends at −26.00.",
+      msgQ3Bad: "Question 3: At rate = 1.10, the step is too large, so b jumps past 60 on every update and the error grows.",
+      msgWin: function (r, l, d) { return "All 3 questions solved! At rate " + r + ", b reaches " + l + " (within " + d + " of 60)."; }
     },
     ru: {
       title: "Лаборатория шага",
       sub: "Прогноз <code>b</code> стартует с <strong>40</strong>, цель — <strong>60</strong>, каждый из 8 шагов идёт против градиента: <code>b = b - rate &times; 2 &times; (b - 60)</code>.",
-      goal: "<strong>Цель:</strong> Выберите скорость обучения (learning rate), чтобы за <strong>8 шагов</strong> значение <code>b</code> оказалось не дальше <strong>5</strong> от цели (от <strong>55</strong> до <strong>65</strong>).",
+      goal: "<strong>Цель (3 вопроса):</strong> Подберите шаг обучения и ответьте на 2 вопроса о градиенте, чтобы открыть код.",
+      q1h: "Вопрос 1 из 3 · Подбор скорости обучения",
+      q1p: "Выберите learning rate, чтобы после 8 шагов b оказалось в пределах 5 от цели 60 (от 55 до 65).",
       rateLbl: "Скорость обучения:",
       pSlow: "Слишком мало (0.01)",
       pOver: "Перелёт из урока (1.10)",
@@ -122,19 +164,39 @@
       dist: "Отклонение от 60:",
       need: "(нужно ≤ 5.00)",
       sq: "Квадрат ошибки:",
-      btn: "Проверить шаг",
+      q2h: "Вопрос 2 из 3 · Направление шага",
+      q2p: "При b = 40 (цель 60) наклон 2 × (b − 60) равен −40. По формуле b = b − rate × наклон, куда сдвинется b?",
+      q2o: {
+        up: "Вверх к 60, потому что вычитание отрицательного шага увеличивает b",
+        down: "Вниз ниже 40, потому что отрицательный наклон всегда уменьшает b",
+        stay: "Останется на 40 при любом rate"
+      },
+      q3h: "Вопрос 3 из 3 · Почему rate = 1.10 ломается",
+      q3p: "При rate = 1.10 значение b прыгает 40 → 84 → 31.2 → ... и заканчивает в −26.00. Почему?",
+      q3o: {
+        small: "Скорость обучения слишком мала, b почти не двигается",
+        over: "Скорость обучения слишком велика: шаг перескакивает 60 и ошибка растёт",
+        target: "Цель 60 недостижима градиентным спуском"
+      },
+      btn: "Проверить все 3 ответа",
       exitLabel: "Код двери:",
       exitHint: "Введите этот код под комнатой, чтобы открыть дверь.",
       lesson: "Lesson link (Ссылка на урок): M4C1, градиентный спуск и learning rate. Шаг идёт против наклона ошибки: слишком маленький ползёт медленно, слишком большой перескакивает цель.",
-      msgDiverge: function (r, l) { return "Шаг " + r + " слишком велик: b каждый раз перескакивает 60 и улетает в " + l + ". Уменьшите rate ниже 1.00."; },
-      msgBounce: function (r, l, d) { return "Шаг " + r + " скачет туда-сюда через 60 и попадает в " + l + " (отклонение " + d + "). Чуть уменьшите rate."; },
-      msgSlow: function (r, l, d) { return "Шаг " + r + " слишком мал: за 8 шагов b дошло лишь до " + l + " (отклонение " + d + "). Увеличьте learning rate."; },
-      msgWin: function (r, l, d) { return "Решено! При rate = " + r + " значение b достигает " + l + " (отклонение " + d + " от 60)."; }
+      msgDiverge: function (r, l) { return "Вопрос 1: Шаг " + r + " слишком велик — b перескакивает 60 и улетает в " + l + ". Снизьте rate ниже 1.00."; },
+      msgBounce: function (r, l, d) { return "Вопрос 1: Шаг " + r + " скачет через 60 и попадает в " + l + " (отклонение " + d + "). Чуть уменьшите rate."; },
+      msgSlow: function (r, l, d) { return "Вопрос 1: Шаг " + r + " слишком мал — за 8 шагов b дошло лишь до " + l + " (отклонение " + d + "). Увеличьте rate."; },
+      msgQ2Empty: "Вопрос 2: Выберите направление движения b при отрицательном наклоне.",
+      msgQ2Bad: "Вопрос 2: Проверьте формулу b − rate × (−40): минус на минус даёт плюс, поэтому b растёт к 60.",
+      msgQ3Empty: "Вопрос 3: Выберите, почему при rate = 1.10 получается −26.00.",
+      msgQ3Bad: "Вопрос 3: При rate = 1.10 шаг слишком большой — b перепрыгивает 60 на каждом шаге и ошибка растёт.",
+      msgWin: function (r, l, d) { return "Все 3 вопроса решены! При rate = " + r + " значение b достигает " + l + " (отклонение " + d + " от 60)."; }
     },
     uz: {
       title: "Qadam o‘lchami laboratoriyasi",
       sub: "Bashorat <code>b</code> qiymati <strong>40</strong> dan boshlanadi, nishon — <strong>60</strong>, 8 ta yangilanishning har biri gradientga teskari yuradi: <code>b = b - rate &times; 2 &times; (b - 60)</code>.",
-      goal: "<strong>Maqsad:</strong> Shunday learning rate tanlangki, <strong>8 ta yangilanishdan</strong> keyin <code>b</code> nishondan ko‘pi bilan <strong>5</strong> masofada (<strong>55</strong> va <strong>65</strong> oralig‘ida) to‘xtasin.",
+      goal: "<strong>Maqsad (3 ta savol):</strong> Learning rate ni moslang va gradient bo‘yicha 2 ta savolga javob berib kodni oching.",
+      q1h: "1-savol (3 tadan) · Learning rate ni sozlash",
+      q1p: "8 ta yangilanishdan keyin b qiymati 60 dan ko‘pi bilan 5 masofada (55–65 oralig‘ida) to‘xtaydigan learning rate tanlang.",
       rateLbl: "Learning rate:",
       pSlow: "Darsdagi sekin (0.01)",
       pOver: "O‘tib ketish (1.10)",
@@ -142,22 +204,41 @@
       dist: "60 dan masofa:",
       need: "(kerak ≤ 5.00)",
       sq: "Kvadrat xato:",
-      btn: "Qadamni tekshirish",
+      q2h: "2-savol (3 tadan) · Qadam yo‘nalishi",
+      q2p: "b = 40 (nishon 60) nuqtada qiyalik 2 × (b − 60) = −40 (manfiy). b = b − rate × qiyalik formulasida b qayerga siljiydi?",
+      q2o: {
+        up: "Yuqoriga, 60 tomon — manfiy qadamni ayirish b ni oshiradi",
+        down: "Pastga, 40 dan ham kamayadi — manfiy qiyalik doim b ni tushiradi",
+        stay: "Rate dan qat’i nazar 40 da qoladi"
+      },
+      q3h: "3-savol (3 tadan) · Nega rate = 1.10 xato beradi?",
+      q3p: "rate = 1.10 bo‘lganda b qiymati 40 → 84 → 31.2 → ... sakrab 8 qadamda −26.00 ga boradi. Sababi nima?",
+      q3o: {
+        small: "Learning rate juda kichik, shuning uchun b deyarli siljimaydi",
+        over: "Learning rate juda katta: har qadam 60 dan o‘tib ketadi va xato oshadi",
+        target: "Gradient tushish 60 nishoniga yeta olmaydi"
+      },
+      btn: "3 ta javobni tekshirish",
       exitLabel: "Eshik kodi:",
       exitHint: "Eshikni ochish uchun bu kodni xona ostiga kiriting.",
       lesson: "Lesson link (Dars havolasi): M4C1, gradient tushish va learning rate. Qadam xato qiyaligiga teskari yuradi: juda kichik qadam sekin siljiydi, juda kattasi nishondan o‘tib ketadi.",
-      msgDiverge: function (r, l) { return r + " qadami juda katta: b har safar 60 dan o‘tib ketib " + l + " ga uzoqlashdi. Rate ni 1.00 dan kichraytiring."; },
-      msgBounce: function (r, l, d) { return r + " qadami 60 atrofida sakrab " + l + " da to‘xtadi (masofa " + d + "). Rate ni biroz kamaytiring."; },
-      msgSlow: function (r, l, d) { return r + " qadami juda sekin: 8 qadamda b faqat " + l + " ga yetdi (masofa " + d + "). Learning rate ni oshiring."; },
-      msgWin: function (r, l, d) { return "Yechildi! Rate = " + r + " bo‘lganda b = " + l + " ga yetadi (60 dan masofa " + d + ")."; }
+      msgDiverge: function (r, l) { return "1-savol: " + r + " qadami juda katta — b 60 dan o‘tib " + l + " ga uzoqlashdi. Rate ni 1.00 dan kichraytiring."; },
+      msgBounce: function (r, l, d) { return "1-savol: " + r + " qadami 60 atrofida sakrab " + l + " da to‘xtadi (masofa " + d + "). Rate ni biroz kamaytiring."; },
+      msgSlow: function (r, l, d) { return "1-savol: " + r + " qadami juda sekin — 8 qadamda b faqat " + l + " ga yetdi (masofa " + d + "). Rate ni oshiring."; },
+      msgQ2Empty: "2-savol: Qiyalik manfiy bo‘lganda b qayerga siljishini tanlang.",
+      msgQ2Bad: "2-savol: b − rate × (−40) ni tekshiring: manfiy sonni ayirish qo‘shishga aylanadi, demak b 60 ga ko‘tariladi.",
+      msgQ3Empty: "3-savol: rate = 1.10 da nega −26.00 chiqishini tanlang.",
+      msgQ3Bad: "3-savol: rate = 1.10 da qadam juda katta, har safar 60 dan o‘tib ketadi va xato kattalashadi.",
+      msgWin: function (r, l, d) { return "Barcha 3 ta savol yechildi! Rate = " + r + " da b = " + l + " ga yetadi (60 dan masofa " + d + ")."; }
     }
   };
 
   var lang = "en";
-  var lastState = null; // { kind, rate, last, dist }
+  var lastState = null;
   var slider = document.getElementById("rate");
   var svg = document.getElementById("chart");
   var feedback = document.getElementById("feedback");
+  var q2Spans = {}, q3Spans = {};
 
   function detectLang() {
     try {
@@ -167,6 +248,27 @@
       if (saved && T[saved]) { return saved; }
     } catch (e) { /* ignore */ }
     return "en";
+  }
+
+  function buildRadios(hostId, name, keys, store) {
+    var host = document.getElementById(hostId);
+    keys.forEach(function (k) {
+      var lbl = document.createElement("label");
+      lbl.className = "opt";
+      var r = document.createElement("input");
+      r.type = "radio"; r.name = name; r.value = k;
+      var sp = document.createElement("span");
+      store[k] = sp;
+      lbl.appendChild(r); lbl.appendChild(sp);
+      host.appendChild(lbl);
+    });
+  }
+  buildRadios("q2-opts", "q2", ["up", "down", "stay"], q2Spans);
+  buildRadios("q3-opts", "q3", ["small", "over", "target"], q3Spans);
+
+  function pickedRadio(name) {
+    var el = document.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
   }
 
   function simulate(rate) {
@@ -241,15 +343,20 @@
 
   function renderFeedback() {
     var tr = T[lang];
-    if (!lastState) {
-      feedback.textContent = "";
-      feedback.className = "";
+    if (!lastState) { feedback.textContent = ""; feedback.className = ""; return; }
+    if (lastState.kind === "win") {
+      feedback.textContent = tr.msgWin(lastState.rate, lastState.last, lastState.dist);
+      feedback.className = "good";
       return;
     }
-    if (lastState.kind === "diverge") { feedback.textContent = tr.msgDiverge(lastState.rate, lastState.last); feedback.className = "bad"; }
-    else if (lastState.kind === "bounce") { feedback.textContent = tr.msgBounce(lastState.rate, lastState.last, lastState.dist); feedback.className = "bad"; }
-    else if (lastState.kind === "slow") { feedback.textContent = tr.msgSlow(lastState.rate, lastState.last, lastState.dist); feedback.className = "bad"; }
-    else if (lastState.kind === "win") { feedback.textContent = tr.msgWin(lastState.rate, lastState.last, lastState.dist); feedback.className = "good"; }
+    feedback.className = "bad";
+    if (lastState.kind === "diverge") { feedback.textContent = tr.msgDiverge(lastState.rate, lastState.last); }
+    else if (lastState.kind === "bounce") { feedback.textContent = tr.msgBounce(lastState.rate, lastState.last, lastState.dist); }
+    else if (lastState.kind === "slow") { feedback.textContent = tr.msgSlow(lastState.rate, lastState.last, lastState.dist); }
+    else if (lastState.kind === "q2empty") { feedback.textContent = tr.msgQ2Empty; }
+    else if (lastState.kind === "q2bad") { feedback.textContent = tr.msgQ2Bad; }
+    else if (lastState.kind === "q3empty") { feedback.textContent = tr.msgQ3Empty; }
+    else if (lastState.kind === "q3bad") { feedback.textContent = tr.msgQ3Bad; }
   }
 
   function applyLang(next, notifyParent) {
@@ -262,6 +369,8 @@
     document.getElementById("r-title").textContent = tr.title;
     document.getElementById("r-sub").innerHTML = tr.sub;
     document.getElementById("r-goal").innerHTML = tr.goal;
+    document.getElementById("q1-h").textContent = tr.q1h;
+    document.getElementById("q1-p").textContent = tr.q1p;
     document.getElementById("r-rate-lbl").textContent = tr.rateLbl;
     document.getElementById("p-slow").textContent = tr.pSlow;
     document.getElementById("p-over").textContent = tr.pOver;
@@ -269,6 +378,12 @@
     document.getElementById("lbl-dist").textContent = tr.dist;
     document.getElementById("lbl-need").textContent = tr.need;
     document.getElementById("lbl-sq").textContent = tr.sq;
+    document.getElementById("q2-h").textContent = tr.q2h;
+    document.getElementById("q2-p").textContent = tr.q2p;
+    document.getElementById("q3-h").textContent = tr.q3h;
+    document.getElementById("q3-p").textContent = tr.q3p;
+    Object.keys(q2Spans).forEach(function (k) { q2Spans[k].textContent = tr.q2o[k]; });
+    Object.keys(q3Spans).forEach(function (k) { q3Spans[k].textContent = tr.q3o[k]; });
     document.getElementById("check").textContent = tr.btn;
     document.getElementById("exit-label").textContent = tr.exitLabel;
     document.getElementById("exit-hint").textContent = tr.exitHint;
@@ -289,29 +404,23 @@
     var dist = Math.abs(TARGET - last);
     var rStr = rate.toFixed(2), lStr = last.toFixed(2), dStr = dist.toFixed(2);
 
-    if (rate >= 1.0) {
-      lastState = { kind: "diverge", rate: rStr, last: lStr, dist: dStr };
-      renderFeedback();
-      return;
-    }
-    if (dist > 5 && rate > 0.5) {
-      lastState = { kind: "bounce", rate: rStr, last: lStr, dist: dStr };
-      renderFeedback();
-      return;
-    }
-    if (dist > 5) {
-      lastState = { kind: "slow", rate: rStr, last: lStr, dist: dStr };
-      renderFeedback();
-      return;
-    }
+    if (rate >= 1.0) { lastState = { kind: "diverge", rate: rStr, last: lStr, dist: dStr }; renderFeedback(); return; }
+    if (dist > 5 && rate > 0.5) { lastState = { kind: "bounce", rate: rStr, last: lStr, dist: dStr }; renderFeedback(); return; }
+    if (dist > 5) { lastState = { kind: "slow", rate: rStr, last: lStr, dist: dStr }; renderFeedback(); return; }
+
+    var q2 = pickedRadio("q2");
+    if (!q2) { lastState = { kind: "q2empty" }; renderFeedback(); return; }
+    if (q2 !== "up") { lastState = { kind: "q2bad" }; renderFeedback(); return; }
+
+    var q3 = pickedRadio("q3");
+    if (!q3) { lastState = { kind: "q3empty" }; renderFeedback(); return; }
+    if (q3 !== "over") { lastState = { kind: "q3bad" }; renderFeedback(); return; }
 
     lastState = { kind: "win", rate: rStr, last: lStr, dist: dStr };
     renderFeedback();
     document.getElementById("exit-code").textContent = CODE;
     document.getElementById("exit-box").className = "on";
-    try {
-      parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*");
-    } catch (e) { /* ignore */ }
+    try { parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*"); } catch (e) { /* ignore */ }
   }
 
   slider.addEventListener("input", redraw);

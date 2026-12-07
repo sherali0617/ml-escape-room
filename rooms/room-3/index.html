@@ -17,20 +17,22 @@
   p { margin:6px 0; }
   .muted { color:var(--muted); }
   .goal { border:1px solid var(--accent); border-radius:8px; padding:10px 12px; margin:10px 0; background:var(--panel); }
+  .qcard { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:12px 0; background:#161c28; }
+  .qcard h2 { font-size:1.02rem; margin:0 0 6px; color:var(--accent); }
   .wrap { overflow-x:auto; margin:10px 0; }
   table { border-collapse:collapse; width:100%; min-width:24rem; }
-  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; font-size:.92rem; }
+  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; font-size:.9rem; }
   th { background:var(--panel); }
   .churn { color:#ff9b9b; font-weight:600; }
   .stay { color:#7ee0a3; font-weight:600; }
-  .choices { display:grid; gap:8px; margin:12px 0; }
-  label.choice { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); cursor:pointer; }
-  label.choice:hover { border-color:var(--accent); }
-  label.choice input { margin-top:4px; accent-color:var(--accent); }
-  .preview { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin:10px 0; }
+  .choices, .opts { display:grid; gap:7px; margin:10px 0 4px; }
+  label.choice, label.opt { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:9px 11px; background:var(--panel); cursor:pointer; }
+  label.choice:hover, label.opt:hover { border-color:var(--accent); }
+  label.choice input, label.opt input { margin-top:4px; width:17px; height:17px; accent-color:var(--accent); flex-shrink:0; cursor:pointer; }
+  .preview { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin:10px 0 2px; }
   .group-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); }
-  .group-card h2 { font-size:1rem; margin:0 0 4px; color:var(--accent); }
-  button.action { font:inherit; padding:8px 14px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:600; cursor:pointer; margin-top:4px; }
+  .group-card h3 { font-size:.95rem; margin:0 0 4px; color:var(--accent); }
+  button.action { font:inherit; padding:8px 16px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:700; cursor:pointer; margin-top:4px; }
   :focus-visible { outline:3px solid #8ec5ff; outline-offset:2px; }
   #feedback { min-height:1.5em; font-weight:600; margin-top:10px; }
   #feedback.bad { color:var(--bad); }
@@ -54,16 +56,30 @@
 
 <div class="goal" id="r-goal"></div>
 
-<div class="wrap">
-<table aria-label="Eight customers">
-  <thead><tr><th scope="col">ID</th><th scope="col" id="th-m"></th><th scope="col" id="th-s"></th><th scope="col" id="th-l"></th><th scope="col" id="th-o"></th></tr></thead>
-  <tbody id="rows"></tbody>
-</table>
-</div>
+<section class="qcard">
+  <h2 id="q1-h"></h2>
+  <p class="muted" id="q1-p"></p>
+  <div class="wrap">
+    <table aria-label="Eight customers">
+      <thead><tr><th scope="col">ID</th><th scope="col" id="th-m"></th><th scope="col" id="th-s"></th><th scope="col" id="th-l"></th><th scope="col" id="th-o"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="choices" id="choices" role="radiogroup" aria-label="Candidate split questions"></div>
+  <div class="preview" id="preview" aria-live="polite"></div>
+</section>
 
-<div class="choices" id="choices" role="radiogroup" aria-label="Candidate split questions"></div>
+<section class="qcard">
+  <h2 id="q2-h"></h2>
+  <p class="muted" id="q2-p"></p>
+  <div class="opts" id="q2-opts" role="radiogroup"></div>
+</section>
 
-<div class="preview" id="preview" aria-live="polite"></div>
+<section class="qcard">
+  <h2 id="q3-h"></h2>
+  <p class="muted" id="q3-p"></p>
+  <div class="opts" id="q3-opts" role="radiogroup"></div>
+</section>
 
 <button class="action" id="check" type="button"></button>
 <p id="feedback" role="status"></p>
@@ -87,8 +103,10 @@
   var T = {
     en: {
       title: "The Purity Gate",
-      sub: "We have 8 customers: <strong>4 Churned</strong> and <strong>4 Stayed</strong> (parent Gini = 0.500). Choose a Yes/No question to split them into two groups.",
-      goal: "<strong>Goal:</strong> Select the question with the <strong>lowest weighted Gini</strong> across its two child groups. Remember: weight each group's Gini by its share of the 8 customers!",
+      sub: "We have 8 customers: <strong>4 Churned</strong> and <strong>4 Stayed</strong> (parent Gini = 0.500).",
+      goal: "<strong>Goal (3 questions):</strong> Pick the cleanest split and answer both Gini & validation questions to unlock the code.",
+      q1h: "Question 1 of 3 · Best split question",
+      q1p: "Select the question with the lowest weighted Gini across its two child groups.",
       th: ["Monthly contract?", "Support call?", "Late payment > 1?", "Outcome"],
       yes: "Yes", no: "No", churned: "Churned", stayed: "Stayed",
       q: {
@@ -100,19 +118,39 @@
       grpNo: function (n) { return "Answer = No (" + n + " of 8)"; },
       grpCounts: function (c, s) { return "Churned: " + c + ", Stayed: " + s; },
       grpGini: function (g) { return "Group Gini = " + g; },
-      btn: "Check split",
+      q2h: "Question 2 of 3 · Weighted Gini math",
+      q2p: "For 8 customers, a split makes Group A (2 customers, Gini 0.000) and Group B (6 customers, Gini 0.444). What is the weighted Gini?",
+      q2o: {
+        avg: "(0.000 + 0.444) / 2 = 0.222",
+        weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333",
+        diff: "0.500 − 0.444 = 0.056"
+      },
+      q3h: "Question 3 of 3 · Pure training leaves",
+      q3p: "A deep decision tree reaches Gini = 0 in every leaf on the training set. Does that prove it will perform well on new customers?",
+      q3o: {
+        yes: "Yes, Gini = 0 on train guarantees generalization",
+        val: "No — the tree may have memorized noise (overfitting), so we must check validation error",
+        root: "Yes, as long as we remove the root split"
+      },
+      btn: "Check all 3 answers",
       exitLabel: "The door code is:",
       exitHint: "Type this code under the room to open the door.",
-      lesson: "Lesson link: M4C3, decision tree splits. Gini is 0 for a pure group and 0.5 for a 50/50 mix; the best split minimizes the weighted Gini of the child groups.",
-      msgPick: "Pick one of the three split questions first.",
-      msgSupport: "Support call splits into two 50/50 groups (Gini 0.500 each), giving weighted Gini 0.500 — no purity gain.",
-      msgLate: "Trap! Yes (2/8) is pure (Gini 0.000), but No (6/8) has Gini 0.444. Weighted Gini is (2/8)*0 + (6/8)*0.444 = 0.333. Another split reaches an even lower weighted Gini!",
-      msgWin: function (w) { return "Solved! Monthly contract gives weighted Gini = (5/8)*0.320 + (3/8)*0.000 = " + w + ", the lowest of all three splits."; }
+      lesson: "Lesson link: M4C3, decision tree splits. Gini is 0 for a pure group and 0.5 for a 50/50 mix; the best split minimizes the weighted Gini, and leaf quality must be checked on validation.",
+      msgPick: "Question 1: Pick one of the three split questions first.",
+      msgSupport: "Question 1: Support call splits into two 50/50 groups (Gini 0.500 each), giving weighted Gini 0.500 — no purity gain.",
+      msgLate: "Question 1: Trap! Yes (2/8) is pure (Gini 0.000), but No (6/8) has Gini 0.444. Weighted Gini is 0.333 — another split goes lower!",
+      msgQ2Empty: "Question 2: Choose the correct weighted Gini calculation.",
+      msgQ2Bad: "Question 2: Don't take a plain average of the two Ginis — weight each group by its size share (2/8 and 6/8).",
+      msgQ3Empty: "Question 3: Answer whether Gini = 0 on train proves a good model.",
+      msgQ3Bad: "Question 3: Pure leaves on train can just mean the tree memorized examples (overfitting). Always verify on validation.",
+      msgWin: function (w) { return "All 3 questions solved! Monthly contract gives weighted Gini = " + w + ", the lowest split."; }
     },
     ru: {
       title: "Ворота чистоты",
-      sub: "Дано 8 клиентов: <strong>4 ушли</strong> и <strong>4 остались</strong> (Джини родителя = 0.500). Выберите вопрос «Да/Нет», чтобы разделить их на две группы.",
-      goal: "<strong>Цель:</strong> Выберите вопрос с <strong>наименьшим взвешенным Джини</strong> по двум дочерним группам. Помните: Джини каждой группы умножается на её долю от 8 клиентов!",
+      sub: "Дано 8 клиентов: <strong>4 ушли</strong> и <strong>4 остались</strong> (Джини родителя = 0.500).",
+      goal: "<strong>Цель (3 вопроса):</strong> Найдите лучшее разбиение и ответьте на вопросы о взвешенном Джини и валидации.",
+      q1h: "Вопрос 1 из 3 · Лучший вопрос для разбиения",
+      q1p: "Выберите вопрос с наименьшим взвешенным Джини по двум дочерним группам.",
       th: ["Месячный контракт?", "Звонок в поддержку?", "Просрочек > 1?", "Итог"],
       yes: "Да", no: "Нет", churned: "Ушёл", stayed: "Остался",
       q: {
@@ -124,19 +162,39 @@
       grpNo: function (n) { return "Ответ = Нет (" + n + " из 8)"; },
       grpCounts: function (c, s) { return "Ушли: " + c + ", Остались: " + s; },
       grpGini: function (g) { return "Джини группы = " + g; },
-      btn: "Проверить разбиение",
+      q2h: "Вопрос 2 из 3 · Взвешенный Джини",
+      q2p: "Из 8 клиентов разбиение даёт Группу A (2 клиента, Джини 0.000) и Группу B (6 клиентов, Джини 0.444). Чему равен взвешенный Джини?",
+      q2o: {
+        avg: "(0.000 + 0.444) / 2 = 0.222",
+        weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333",
+        diff: "0.500 − 0.444 = 0.056"
+      },
+      q3h: "Вопрос 3 из 3 · Чистые листья на train",
+      q3p: "Глубокое дерево получило Джини = 0 в каждом листе на обучающей выборке. Доказывает ли это, что модель хороша для новых клиентов?",
+      q3o: {
+        yes: "Да, Джини = 0 на train гарантирует качество",
+        val: "Нет — дерево могло запомнить шум (переобучение), нужно проверить на validation",
+        root: "Да, если убрать корневой вопрос"
+      },
+      btn: "Проверить все 3 ответа",
       exitLabel: "Код двери:",
       exitHint: "Введите этот код под комнатой, чтобы открыть дверь.",
-      lesson: "Lesson link (Ссылка на урок): M4C3, разбиение в дереве решений. Джини = 0 для чистой группы и 0.5 для 50/50; лучшее разбиение минимизирует взвешенный Джини.",
-      msgPick: "Сначала выберите один из трёх вопросов.",
-      msgSupport: "Звонок в поддержку делит на две группы 50/50 (Джини по 0.500), взвешенный Джини = 0.500 — улучшения нет.",
-      msgLate: "Ловушка! «Да» (2/8) чистая (Джини 0.000), но «Нет» (6/8) имеет Джини 0.444. Взвешенный Джини = (2/8)*0 + (6/8)*0.444 = 0.333. Есть разбиение ещё лучше!",
-      msgWin: function (w) { return "Решено! Месячный контракт даёт взвешенный Джини = (5/8)*0.320 + (3/8)*0.000 = " + w + " — минимум среди всех вариантов."; }
+      lesson: "Lesson link (Ссылка на урок): M4C3, разбиение в дереве решений. Джини = 0 для чистой группы и 0.5 для 50/50; нужно минимизировать взвешенный Джини и проверять дерево на validation.",
+      msgPick: "Вопрос 1: Сначала выберите один из трёх вопросов для разбиения.",
+      msgSupport: "Вопрос 1: Звонок в поддержку делит 50/50 (Джини по 0.500), взвешенный Джини = 0.500 — улучшения нет.",
+      msgLate: "Вопрос 1: Ловушка! «Да» (2/8) чистая (0.000), но «Нет» (6/8) даёт 0.444. Взвешенный Джини = 0.333 — есть вариант ниже!",
+      msgQ2Empty: "Вопрос 2: Выберите правильный расчёт взвешенного Джини.",
+      msgQ2Bad: "Вопрос 2: Не берите простое среднее — умножайте Джини каждой группы на её долю (2/8 и 6/8).",
+      msgQ3Empty: "Вопрос 3: Ответьте, гарантирует ли Джини = 0 на train хорошую модель.",
+      msgQ3Bad: "Вопрос 3: Чистые листья на train часто означают запоминание примеров (overfitting). Проверяйте на validation.",
+      msgWin: function (w) { return "Все 3 вопроса решены! Месячный контракт даёт минимальный взвешенный Джини = " + w + "."; }
     },
     uz: {
       title: "Soflik darvozasi",
-      sub: "8 ta mijoz bor: <strong>4 tasi ketgan</strong> va <strong>4 tasi qolgan</strong> (ota Gini = 0.500). Ularni ikki guruhga bo‘lish uchun Ha/Yo‘q savolini tanlang.",
-      goal: "<strong>Maqsad:</strong> Ikkita bola guruh bo‘yicha <strong>eng kichik vaznli Gini</strong> beradigan savolni tanlang. Eslatma: har bir guruh Gini si uning 8 ta mijozdagi ulushiga ko‘paytiriladi!",
+      sub: "8 ta mijoz bor: <strong>4 tasi ketgan</strong> va <strong>4 tasi qolgan</strong> (ota Gini = 0.500).",
+      goal: "<strong>Maqsad (3 ta savol):</strong> Eng toza bo‘linishni toping hamda vaznli Gini va validation bo‘yicha 2 ta savolga javob bering.",
+      q1h: "1-savol (3 tadan) · Eng yaxshi bo‘linish savoli",
+      q1p: "Ikkita bola guruh bo‘yicha eng kichik vaznli Gini beradigan savolni tanlang.",
       th: ["Oylik shartnoma?", "Qo‘llab-quvvatlashga qo‘ng‘iroq?", "Kechikish > 1?", "Natija"],
       yes: "Ha", no: "Yo‘q", churned: "Ketgan", stayed: "Qolgan",
       q: {
@@ -148,14 +206,32 @@
       grpNo: function (n) { return "Javob = Yo‘q (8 tadan " + n + " ta)"; },
       grpCounts: function (c, s) { return "Ketgan: " + c + ", Qolgan: " + s; },
       grpGini: function (g) { return "Guruh Gini = " + g; },
-      btn: "Bo‘linishni tekshirish",
+      q2h: "2-savol (3 tadan) · Vaznli Gini hisobi",
+      q2p: "8 ta mijozdan A guruh (2 ta mijoz, Gini 0.000) va B guruh (6 ta mijoz, Gini 0.444) hosil bo‘ldi. Vaznli Gini nechaga teng?",
+      q2o: {
+        avg: "(0.000 + 0.444) / 2 = 0.222",
+        weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333",
+        diff: "0.500 − 0.444 = 0.056"
+      },
+      q3h: "3-savol (3 tadan) · Train da sof barglar",
+      q3p: "Chuqur qaror daraxti train ma’lumotlarida har bir bargda Gini = 0 ga erishdi. Bu yangi mijozlarda ham yaxshi ishlashini isbotlaydimi?",
+      q3o: {
+        yes: "Ha, train da Gini = 0 yaxshi model ekanini kafolatlaydi",
+        val: "Yo‘q — daraxt shovqinni yodlab olgan (overfitting) bo‘lishi mumkin, validation da tekshirish shart",
+        root: "Ha, agar ildiz tugunni olib tashlasak"
+      },
+      btn: "3 ta javobni tekshirish",
       exitLabel: "Eshik kodi:",
       exitHint: "Eshikni ochish uchun bu kodni xona ostiga kiriting.",
-      lesson: "Lesson link (Dars havolasi): M4C3, qaror daraxtida bo‘linish. Sof guruhda Gini = 0, 50/50 da 0.5; eng yaxshi bo‘linish vaznli Gini ni minimallashtiradi.",
-      msgPick: "Avval uchta savoldan birini tanlang.",
-      msgSupport: "Qo‘ng‘iroq savoli 50/50 ikki guruhga bo‘ladi (har biri Gini 0.500), vaznli Gini = 0.500 — foyda yo‘q.",
-      msgLate: "Tuzoq! Ha (2/8) sof (Gini 0.000), lekin Yo‘q (6/8) da Gini 0.444. Vaznli Gini = (2/8)*0 + (6/8)*0.444 = 0.333. Bundan ham pastroq vaznli Gini beradigan savol bor!",
-      msgWin: function (w) { return "Yechildi! Oylik shartnoma eng kichik vaznli Gini beradi: (5/8)*0.320 + (3/8)*0.000 = " + w + "."; }
+      lesson: "Lesson link (Dars havolasi): M4C3, qaror daraxtida bo‘linish. Sof guruhda Gini = 0, 50/50 da 0.5; eng yaxshi bo‘linish vaznli Gini ni minimallashtiradi va natija validation da tekshiriladi.",
+      msgPick: "1-savol: Avval uchta bo‘linish savolidan birini tanlang.",
+      msgSupport: "1-savol: Qo‘ng‘iroq savoli 50/50 ikki guruhga bo‘ladi (Gini 0.500), vaznli Gini = 0.500 — foyda yo‘q.",
+      msgLate: "1-savol: Tuzoq! Ha (2/8) sof (0.000), lekin Yo‘q (6/8) da Gini 0.444. Vaznli Gini = 0.333 — bundan pastrog‘i bor!",
+      msgQ2Empty: "2-savol: To‘g‘ri vaznli Gini hisobini tanlang.",
+      msgQ2Bad: "2-savol: Ikkala Gini ning oddiy o‘rtachasini olmang — har bir guruhni uning ulushiga (2/8 va 6/8) ko‘paytiring.",
+      msgQ3Empty: "3-savol: Train da Gini = 0 yaxshi modelni isbotlaydimi-yo‘qmi, tanlang.",
+      msgQ3Bad: "3-savol: Train dagi sof barglar daraxt misollarni yodlab olganini (overfitting) bildirishi mumkin. Validation da tekshiring.",
+      msgWin: function (w) { return "Barcha 3 ta savol yechildi! Oylik shartnoma eng kichik vaznli Gini beradi: " + w + "."; }
     }
   };
 
@@ -173,7 +249,8 @@
   var qKeys = ["support", "late", "monthly"];
   var lang = "en";
   var selectedKey = null;
-  var lastState = null; // { kind: "pick"|"support"|"late"|"win", w? }
+  var lastState = null;
+  var q2Spans = {}, q3Spans = {};
 
   function detectLang() {
     try {
@@ -220,19 +297,37 @@
     var lbl = document.createElement("label");
     lbl.className = "choice";
     var r = document.createElement("input");
-    r.type = "radio";
-    r.name = "split";
-    r.value = k;
+    r.type = "radio"; r.name = "split"; r.value = k;
     r.addEventListener("change", function () {
       selectedKey = k;
       renderPreview(selectedKey);
     });
     var span = document.createElement("span");
     qSpans[k] = span;
-    lbl.appendChild(r);
-    lbl.appendChild(span);
+    lbl.appendChild(r); lbl.appendChild(span);
     choicesEl.appendChild(lbl);
   });
+
+  function buildRadios(hostId, name, keys, store) {
+    var host = document.getElementById(hostId);
+    keys.forEach(function (k) {
+      var lbl = document.createElement("label");
+      lbl.className = "opt";
+      var r = document.createElement("input");
+      r.type = "radio"; r.name = name; r.value = k;
+      var sp = document.createElement("span");
+      store[k] = sp;
+      lbl.appendChild(r); lbl.appendChild(sp);
+      host.appendChild(lbl);
+    });
+  }
+  buildRadios("q2-opts", "q2", ["avg", "weighted", "diff"], q2Spans);
+  buildRadios("q3-opts", "q3", ["yes", "val", "root"], q3Spans);
+
+  function pickedRadio(name) {
+    var el = document.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
 
   var previewEl = document.getElementById("preview");
   var feedback = document.getElementById("feedback");
@@ -250,31 +345,26 @@
       var sCount = grp.list.length - cCount;
       var card = document.createElement("div");
       card.className = "group-card";
-      var h = document.createElement("h2");
-      h.textContent = grp.name;
-      var p1 = document.createElement("p");
-      p1.textContent = tr.grpCounts(cCount, sCount);
-      var p2 = document.createElement("p");
-      p2.className = "muted";
-      p2.textContent = tr.grpGini(grp.g.toFixed(3));
-      card.appendChild(h);
-      card.appendChild(p1);
-      card.appendChild(p2);
+      var h = document.createElement("h3"); h.textContent = grp.name;
+      var p1 = document.createElement("p"); p1.textContent = tr.grpCounts(cCount, sCount);
+      var p2 = document.createElement("p"); p2.className = "muted"; p2.textContent = tr.grpGini(grp.g.toFixed(3));
+      card.appendChild(h); card.appendChild(p1); card.appendChild(p2);
       previewEl.appendChild(card);
     });
   }
 
   function renderFeedback() {
     var tr = T[lang];
-    if (!lastState) {
-      feedback.textContent = "";
-      feedback.className = "";
-      return;
-    }
-    if (lastState.kind === "pick") { feedback.textContent = tr.msgPick; feedback.className = "bad"; }
-    else if (lastState.kind === "support") { feedback.textContent = tr.msgSupport; feedback.className = "bad"; }
-    else if (lastState.kind === "late") { feedback.textContent = tr.msgLate; feedback.className = "bad"; }
-    else if (lastState.kind === "win") { feedback.textContent = tr.msgWin(lastState.w); feedback.className = "good"; }
+    if (!lastState) { feedback.textContent = ""; feedback.className = ""; return; }
+    if (lastState.kind === "win") { feedback.textContent = tr.msgWin(lastState.w); feedback.className = "good"; return; }
+    feedback.className = "bad";
+    if (lastState.kind === "pick") { feedback.textContent = tr.msgPick; }
+    else if (lastState.kind === "support") { feedback.textContent = tr.msgSupport; }
+    else if (lastState.kind === "late") { feedback.textContent = tr.msgLate; }
+    else if (lastState.kind === "q2empty") { feedback.textContent = tr.msgQ2Empty; }
+    else if (lastState.kind === "q2bad") { feedback.textContent = tr.msgQ2Bad; }
+    else if (lastState.kind === "q3empty") { feedback.textContent = tr.msgQ3Empty; }
+    else if (lastState.kind === "q3bad") { feedback.textContent = tr.msgQ3Bad; }
   }
 
   function applyLang(next, notifyParent) {
@@ -287,6 +377,8 @@
     document.getElementById("r-title").textContent = tr.title;
     document.getElementById("r-sub").innerHTML = tr.sub;
     document.getElementById("r-goal").innerHTML = tr.goal;
+    document.getElementById("q1-h").textContent = tr.q1h;
+    document.getElementById("q1-p").textContent = tr.q1p;
     document.getElementById("th-m").textContent = tr.th[0];
     document.getElementById("th-s").textContent = tr.th[1];
     document.getElementById("th-l").textContent = tr.th[2];
@@ -298,6 +390,12 @@
       r.oTd.textContent = r.c.churned ? tr.churned : tr.stayed;
     });
     qKeys.forEach(function (k) { qSpans[k].textContent = tr.q[k]; });
+    document.getElementById("q2-h").textContent = tr.q2h;
+    document.getElementById("q2-p").textContent = tr.q2p;
+    document.getElementById("q3-h").textContent = tr.q3h;
+    document.getElementById("q3-p").textContent = tr.q3p;
+    Object.keys(q2Spans).forEach(function (k) { q2Spans[k].textContent = tr.q2o[k]; });
+    Object.keys(q3Spans).forEach(function (k) { q3Spans[k].textContent = tr.q3o[k]; });
     document.getElementById("check").textContent = tr.btn;
     document.getElementById("exit-label").textContent = tr.exitLabel;
     document.getElementById("exit-hint").textContent = tr.exitHint;
@@ -313,30 +411,24 @@
   }
 
   function check() {
-    if (!selectedKey) {
-      lastState = { kind: "pick" };
-      renderFeedback();
-      return;
-    }
+    if (!selectedKey) { lastState = { kind: "pick" }; renderFeedback(); return; }
     var s = splitStats(selectedKey);
-    if (selectedKey === "support") {
-      lastState = { kind: "support" };
-      renderFeedback();
-      return;
-    }
-    if (selectedKey === "late") {
-      lastState = { kind: "late" };
-      renderFeedback();
-      return;
-    }
+    if (selectedKey === "support") { lastState = { kind: "support" }; renderFeedback(); return; }
+    if (selectedKey === "late") { lastState = { kind: "late" }; renderFeedback(); return; }
+
+    var q2 = pickedRadio("q2");
+    if (!q2) { lastState = { kind: "q2empty" }; renderFeedback(); return; }
+    if (q2 !== "weighted") { lastState = { kind: "q2bad" }; renderFeedback(); return; }
+
+    var q3 = pickedRadio("q3");
+    if (!q3) { lastState = { kind: "q3empty" }; renderFeedback(); return; }
+    if (q3 !== "val") { lastState = { kind: "q3bad" }; renderFeedback(); return; }
 
     lastState = { kind: "win", w: s.weighted.toFixed(3) };
     renderFeedback();
     document.getElementById("exit-code").textContent = CODE;
     document.getElementById("exit-box").className = "on";
-    try {
-      parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*");
-    } catch (e) { /* ignore */ }
+    try { parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*"); } catch (e) { /* ignore */ }
   }
 
   document.querySelectorAll(".lang-switch button").forEach(function (b) {
