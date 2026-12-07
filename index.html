@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML Escape Room</title>
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<header class="bar">
+  <h1 class="brand">ML Escape Room</h1>
+  <nav class="bar-links" aria-label="Game tools">
+    <a class="btn btn-ghost" href="rooms/demo/" target="_blank" rel="noopener">Example room</a>
+    <a class="btn btn-ghost" href="check.html" target="_blank" rel="noopener">Check rooms</a>
+    <button class="btn btn-ghost" id="restart" type="button">Restart</button>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- Start screen -->
+  <section id="screen-start" class="screen" hidden>
+    <h2 id="team-name" class="team-name"></h2>
+    <p class="lead">Solve each room to get its code word. Type the code under the room to open the next door.</p>
+    <ol id="room-list" class="room-list"></ol>
+    <p id="start-note" class="note" role="status"></p>
+    <button class="btn btn-primary" id="start" type="button"></button>
+  </section>
+
+  <!-- Game screen -->
+  <section id="screen-game" class="screen" hidden>
+    <div class="progress" id="progress" aria-label="Progress"></div>
+    <h2 id="room-heading" class="room-heading"></h2>
+    <iframe id="room-frame" class="room-frame" title="Current room"></iframe>
+    <form id="lock" class="lock" autocomplete="off">
+      <label for="code-input">Code word</label>
+      <div class="lock-row">
+        <input id="code-input" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" aria-describedby="lock-msg">
+        <button class="btn btn-primary" type="submit">Open door</button>
+      </div>
+      <p id="lock-msg" class="lock-msg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- Final screen -->
+  <section id="screen-end" class="screen" hidden>
+    <h2 class="escaped">You escaped</h2>
+    <p class="lead" id="end-lead"></p>
+    <ul id="summary" class="summary"></ul>
+  </section>
+</main>
+
+<script src="team.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

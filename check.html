@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room check</title>
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; background: #12161f; color: #eef1f7; }
+  h1 { font-size: 1.3rem; margin: 0 0 8px; }
+  p { color: #b3bcd0; max-width: 46rem; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 44rem; }
+  th, td { border: 1px solid #34405a; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #1b2230; }
+  td.pass { color: #7ee0a3; font-weight: 600; }
+  td.fail { color: #ff9b9b; font-weight: 600; }
+  tr.example td { color: #b3bcd0; font-style: italic; }
+  tr.example td.pass, tr.example td.fail { font-style: normal; }
+  #summary { font-size: 1.2rem; font-weight: 600; margin-top: 16px; }
+  a { color: #8ec5ff; }
+  :focus-visible { outline: 3px solid #8ec5ff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<h1>Room check</h1>
+<p>Each row is one slot from <code>team.js</code>. The last row is the example room. A slot counts as ready only when every column says PASS. <a href="index.html">Back to the game</a></p>
+<div class="wrap">
+<table>
+  <caption class="sr" style="position:absolute;left:-9999px">Room slot checks</caption>
+  <thead>
+    <tr>
+      <th scope="col">Slot</th>
+      <th scope="col">room.js found</th>
+      <th scope="col">Status</th>
+      <th scope="col">Code (A-Z, 0-9, 4-12 characters)</th>
+      <th scope="col">Lesson, fact, factSource filled</th>
+      <th scope="col">factChecked</th>
+      <th scope="col">Result</th>
+    </tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<p id="summary" role="status"></p>
+
+<script src="team.js"></script>
+<script>
+(function () {
+  "use strict";
+  var registry = {};
+  window.registerRoom = function (room) { if (room && room.slot) { registry[room.slot] = room; } };
+
+  var slots = (window.TEAM && Array.isArray(window.TEAM.slots)) ? window.TEAM.slots : [];
+  var all = slots.filter(function (s) { return s !== "demo"; }).concat(["demo"]);
+  var CODE_RE = /^[A-Z0-9]{4,12}$/;
+
+  function filled(v) { return typeof v === "string" && v.trim().length > 0; }
+  function cell(tr, ok, passText, failText) {
+    var td = document.createElement("td");
+    td.className = ok ? "pass" : "fail";
+    td.textContent = ok ? passText : failText;
+    tr.appendChild(td);
+    return ok;
+  }
+
+  function render() {
+    var tbody = document.getElementById("rows");
+    var ready = 0;
+    all.forEach(function (slot) {
+      var r = registry[slot];
+      var isDemo = slot === "demo";
+      var tr = document.createElement("tr");
+      if (isDemo) { tr.className = "example"; }
+      var name = document.createElement("td");
+      name.textContent = isDemo ? "demo (example, not counted)" : slot;
+      tr.appendChild(name);
+
+      var a = cell(tr, !!r, "PASS", "FAIL: not found");
+      var b = cell(tr, !!r && r.status === "ready", "PASS: ready", "FAIL: " + (r ? "status is " + r.status : "no status"));
+      var c = cell(tr, !!r && CODE_RE.test(String(r.code || "").toUpperCase()), "PASS", "FAIL: bad or empty code");
+      var d = cell(tr, !!r && filled(r.lesson) && filled(r.fact) && filled(r.factSource), "PASS", "FAIL: fill lesson, fact, factSource");
+      var e = cell(tr, !!r && r.factChecked === true, "PASS", "FAIL: factChecked is not true");
+      var ok = a && b && c && d && e;
+      cell(tr, ok, "PASS: ready to play", "FAIL: not ready");
+      if (ok && !isDemo) { ready += 1; }
+      tbody.appendChild(tr);
+    });
+    document.getElementById("summary").textContent = "Ready to play: " + ready + " room" + (ready === 1 ? "" : "s");
+  }
+
+  var pending = all.length;
+  all.forEach(function (slot) {
+    var s = document.createElement("script");
+    s.src = "rooms/" + slot + "/room.js";
+    function finish() { pending -= 1; if (pending === 0) { render(); } }
+    s.onload = finish;
+    s.onerror = finish;
+    document.head.appendChild(s);
+  });
+})();
+</script>
+</body>
+</html>
