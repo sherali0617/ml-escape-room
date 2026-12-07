@@ -330,22 +330,34 @@
     }
   };
 
+  function drawFlake(ctx, x, y, r, rot, a) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.strokeStyle = "rgba(226,245,255," + a + ")"; ctx.lineWidth = Math.max(0.8, r * 0.14); ctx.lineCap = "round";
+    for (var k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+      var b = -r * 0.55, s = r * 0.28;
+      ctx.moveTo(0, b); ctx.lineTo(-s, b - s * 0.85);
+      ctx.moveTo(0, b); ctx.lineTo(s, b - s * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function initSnow() {
     var c = document.getElementById("snow");
     if (!c || REDUCED) { return; }
     var ctx = c.getContext("2d"), fl = [];
     function sz() { c.width = window.innerWidth; c.height = window.innerHeight; }
     sz(); window.addEventListener("resize", sz);
-    for (var i = 0; i < 40; i++) {
-      fl.push({ x: Math.random() * c.width, y: Math.random() * c.height, r: 1 + Math.random() * 2.2, vy: 0.4 + Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.4, a: 0.25 + Math.random() * 0.5 });
+    for (var i = 0; i < 24; i++) {
+      fl.push({ x: Math.random() * c.width, y: Math.random() * c.height, r: 4 + Math.random() * 6, vy: 0.4 + Math.random() * 0.75, vx: (Math.random() - 0.5) * 0.35, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.014, a: 0.22 + Math.random() * 0.45 });
     }
     function tick() {
       ctx.clearRect(0, 0, c.width, c.height);
       for (var i = 0; i < fl.length; i++) {
-        var f = fl[i]; f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.02) * 0.2;
-        if (f.y > c.height + 5) { f.y = -5; f.x = Math.random() * c.width; }
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(232,246,255," + f.a + ")"; ctx.fill();
+        var f = fl[i]; f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.015) * 0.22; f.rot += f.vr;
+        if (f.y > c.height + 14) { f.y = -14; f.x = Math.random() * c.width; }
+        drawFlake(ctx, f.x, f.y, f.r, f.rot, f.a);
       }
       window.requestAnimationFrame(tick);
     }

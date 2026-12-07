@@ -112,6 +112,14 @@ main:focus { outline: none; }
 .btn-primary:hover { filter: brightness(1.06); border-color: #ffe39e; }
 .btn-primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .btn-ghost { color: var(--muted); }
+.btn-music {
+  font-size: .84rem; font-weight: 700; gap: 6px; padding: 6px 12px; min-height: 36px;
+  border-color: var(--line); color: var(--ice); background: rgba(10, 24, 44, 0.72);
+}
+.btn-music[aria-pressed="true"] {
+  border-color: rgba(255, 209, 102, 0.75); color: var(--accent);
+  background: rgba(255, 209, 102, 0.14); box-shadow: 0 0 14px rgba(255, 209, 102, 0.2);
+}
 :focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
 
 .team-name {
@@ -242,6 +250,45 @@ main:focus { outline: none; }
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
 }
 
+/* Holiday Tree in Bottom-Right Corner */
+.holiday-tree {
+  position: fixed;
+  right: 14px;
+  bottom: 8px;
+  width: 148px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.94;
+  filter: drop-shadow(0 12px 24px rgba(2, 10, 24, 0.65));
+}
+.holiday-tree svg { width: 100%; height: auto; display: block; }
+.tree-star, .star-halo { transform-origin: 90px 22px; animation: starPulse 2.4s ease-in-out infinite; }
+.t-light { animation: lightTwinkle 2s ease-in-out infinite; }
+.l1 { animation-delay: 0s; }
+.l2 { animation-delay: .35s; }
+.l3 { animation-delay: .7s; }
+.l4 { animation-delay: 1.05s; }
+.l5 { animation-delay: 1.4s; }
+.l6 { animation-delay: .2s; }
+.l7 { animation-delay: .6s; }
+.l8 { animation-delay: 1s; }
+.l9 { animation-delay: 1.35s; }
+.l10 { animation-delay: 1.7s; }
+@keyframes starPulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+@keyframes lightTwinkle {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+  50% { opacity: 0.35; filter: none; }
+}
+
+@media (max-width: 1020px) {
+  .holiday-tree { width: 108px; right: 8px; bottom: 4px; opacity: 0.72; }
+}
+@media (max-width: 640px) {
+  .holiday-tree { width: 82px; opacity: 0.45; }
+}
 @media (max-width: 480px) {
   main { padding: 12px 12px 24px; }
   .glass-card { padding: 16px; }
@@ -250,5 +297,6 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .lock.shake { animation: none; }
   .door-leaf, .door-frame, .door-glow { transition: none !important; }
+  .tree-star, .star-halo, .t-light { animation: none !important; }
   * { transition: none !important; scroll-behavior: auto !important; }
 }

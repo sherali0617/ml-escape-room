@@ -10,6 +10,65 @@
 <canvas id="snow-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 <canvas id="fw-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 
+<!-- Decorative New Year Tree (bottom-right corner) -->
+<div class="holiday-tree" aria-hidden="true">
+  <svg viewBox="0 0 180 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fff6c4" stop-opacity="1"/>
+        <stop offset="55%" stop-color="#ffd166" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="treeTier" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#196b52"/>
+        <stop offset="100%" stop-color="#0b362b"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Snow mound base -->
+    <ellipse cx="90" cy="216" rx="68" ry="11" fill="rgba(220,242,255,0.22)"/>
+    <!-- Trunk -->
+    <rect x="79" y="186" width="22" height="28" rx="4" fill="#5c3a21"/>
+
+    <!-- Tree tiers -->
+    <path d="M90 88 L150 188 L30 188 Z" fill="url(#treeTier)" stroke="rgba(165,232,210,0.35)" stroke-width="1.2"/>
+    <path d="M90 54 L138 140 L42 140 Z" fill="url(#treeTier)" stroke="rgba(165,232,210,0.38)" stroke-width="1.2"/>
+    <path d="M90 26 L124 96 L56 96 Z" fill="url(#treeTier)" stroke="rgba(165,232,210,0.42)" stroke-width="1.2"/>
+
+    <!-- Frost / snow tips on branches -->
+    <path d="M56 96 Q73 90 90 96 Q107 90 124 96" stroke="#dff3ff" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>
+    <path d="M42 140 Q66 133 90 140 Q114 133 138 140" stroke="#dff3ff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+    <path d="M30 188 Q60 180 90 188 Q120 180 150 188" stroke="#dff3ff" stroke-width="2.6" stroke-linecap="round" opacity=".68"/>
+
+    <!-- Golden garland -->
+    <path d="M68 78 Q90 92 114 84" stroke="rgba(255,214,112,0.55)" stroke-width="1.8" fill="none"/>
+    <path d="M53 122 Q90 140 128 126" stroke="rgba(255,214,112,0.55)" stroke-width="2" fill="none"/>
+    <path d="M40 168 Q90 188 140 169" stroke="rgba(255,214,112,0.55)" stroke-width="2.2" fill="none"/>
+
+    <!-- Star halo & golden star -->
+    <circle cx="90" cy="22" r="20" fill="url(#starGlow)" class="star-halo"/>
+    <polygon class="tree-star" points="90,6 94.5,16.5 106,17.5 97,25 99.8,36 90,30 80.2,36 83,25 74,17.5 85.5,16.5" fill="#ffd166" stroke="#fff4c4" stroke-width="1"/>
+
+    <!-- Twinkling fairy lights -->
+    <circle class="t-light l1" cx="81" cy="64" r="3.6" fill="#ffd166"/>
+    <circle class="t-light l2" cx="101" cy="76" r="3.6" fill="#7ce8ff"/>
+    <circle class="t-light l3" cx="72" cy="108" r="3.8" fill="#ff7c98"/>
+    <circle class="t-light l4" cx="95" cy="104" r="3.6" fill="#7ee8b0"/>
+    <circle class="t-light l5" cx="114" cy="122" r="3.8" fill="#ffd166"/>
+    <circle class="t-light l6" cx="62" cy="152" r="4" fill="#7ce8ff"/>
+    <circle class="t-light l7" cx="86" cy="148" r="3.8" fill="#fff6d6"/>
+    <circle class="t-light l8" cx="108" cy="160" r="4" fill="#ff7c98"/>
+    <circle class="t-light l9" cx="128" cy="176" r="3.8" fill="#7ee8b0"/>
+    <circle class="t-light l10" cx="50" cy="178" r="3.8" fill="#ffd166"/>
+
+    <!-- Tiny gift boxes -->
+    <rect x="46" y="196" width="18" height="16" rx="2" fill="#e65c7a"/>
+    <rect x="53" y="196" width="4" height="16" fill="#ffd166"/>
+    <rect x="114" y="198" width="20" height="14" rx="2" fill="#3a9bdc"/>
+    <rect x="122" y="198" width="4" height="14" fill="#fff3c4"/>
+  </svg>
+</div>
+
 <div id="shell-door" class="door-overlay" hidden aria-hidden="true">
   <div class="door-stage">
     <div class="door-frame">
@@ -30,6 +89,7 @@
     <h1 class="brand" id="brand-title">ML Escape Room</h1>
   </div>
   <nav class="bar-links" aria-label="Game tools">
+    <button class="btn btn-music" id="music-btn" type="button" aria-pressed="false">♪ Music</button>
     <div class="lang-switch" role="group" aria-label="Language / Язык / Til">
       <button type="button" data-lang="en" aria-pressed="true">ENG</button>
       <button type="button" data-lang="ru" aria-pressed="false">RU</button>

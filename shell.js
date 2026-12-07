@@ -1,4 +1,4 @@
-/* Winter Edition Game Shell with ENG / RU / UZB i18n, snowfall, fireworks & door transitions. */
+/* Winter Edition Game Shell: 6-point crystal snow, twinkling tree, Web Audio celesta music & 3D doors. */
 (function () {
   "use strict";
 
@@ -11,6 +11,7 @@
   var slots = Array.isArray(TEAM.slots) ? TEAM.slots : [];
   var STORE_KEY = "ml-escape-room:" + (TEAM.name || "team");
   var LANG_KEY = "ml-escape-room:lang";
+  var MUSIC_KEY = "ml-escape-room:music";
   var CODE_RE = /^[A-Z0-9]{4,12}$/;
   var REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -20,6 +21,8 @@
       example: "Example room",
       check: "Check rooms",
       restart: "Restart",
+      musicOn: "♪ Music: On",
+      musicOff: "♪ Music: Off",
       startLead: "Solve all 3 questions in each winter chamber to earn its code word. Enter the code below to unlock the next frosty door.",
       noRooms: "No room is ready yet. Open the Example room to see how a finished room works.",
       roomsReady: function (r, t) { return r + " of " + t + " rooms ready. Rooms under construction are skipped."; },
@@ -48,6 +51,8 @@
       example: "Демо-комната",
       check: "Проверка комнат",
       restart: "Сначала",
+      musicOn: "♪ Музыка: Вкл",
+      musicOff: "♪ Музыка: Выкл",
       startLead: "Решите по 3 вопроса в каждом зимнем зале, чтобы получить кодовое слово. Введите код ниже и откройте следующую дверь.",
       noRooms: "Пока нет готовых комнат. Откройте демо-комнату, чтобы посмотреть пример.",
       roomsReady: function (r, t) { return "Готово комнат: " + r + " из " + t + ". Неготовые комнаты пропускаются."; },
@@ -76,6 +81,8 @@
       example: "Namuna xona",
       check: "Xonalarni tekshirish",
       restart: "Qaytadan",
+      musicOn: "♪ Musiqa: Yoqilgan",
+      musicOff: "♪ Musiqa: O‘chiq",
       startLead: "Har bir qishki xonadagi 3 ta savolni yechib kod so‘zini oling. Keyingi eshikni ochish uchun kodni xona ostiga kiriting.",
       noRooms: "Hozircha tayyor xona yo‘q. Namuna xonani ochib qanday ishlashini ko‘ring.",
       roomsReady: function (r, t) { return t + " ta xonadan " + r + " tasi tayyor. Tayyor bo‘lmaganlari o‘tkazib yuboriladi."; },
@@ -105,7 +112,30 @@
   var lastMsgKey = "";
   var lastMsgCls = "";
 
-  // ---------- Winter Snowfall & Fireworks ----------
+  // ---------- 6-Pointed Crystal Snowflakes ----------
+  function drawCrystalFlake(ctx, x, y, r, rot, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = "rgba(226, 245, 255, " + alpha + ")";
+    ctx.lineWidth = Math.max(0.85, r * 0.14);
+    ctx.lineCap = "round";
+    for (var k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      var b1 = -r * 0.56;
+      var s1 = r * 0.28;
+      ctx.moveTo(0, b1);
+      ctx.lineTo(-s1, b1 - s1 * 0.85);
+      ctx.moveTo(0, b1);
+      ctx.lineTo(s1, b1 - s1 * 0.85);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function initSnow() {
     var canvas = $("snow-canvas");
     if (!canvas || REDUCED_MOTION) { return; }
@@ -117,14 +147,16 @@
     }
     resize();
     window.addEventListener("resize", resize);
-    for (var i = 0; i < 65; i++) {
+    for (var i = 0; i < 42; i++) {
       flakes.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
-        r: 1.2 + Math.random() * 2.6,
-        vy: 0.45 + Math.random() * 0.95,
-        vx: (Math.random() - 0.5) * 0.45,
-        a: 0.25 + Math.random() * 0.55
+        r: 4.5 + Math.random() * 7.5,
+        vy: 0.45 + Math.random() * 0.85,
+        vx: (Math.random() - 0.5) * 0.4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.014,
+        a: 0.28 + Math.random() * 0.52
       });
     }
     function tick() {
@@ -132,20 +164,143 @@
       for (var j = 0; j < flakes.length; j++) {
         var f = flakes[j];
         f.y += f.vy;
-        f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
-        if (f.y > canvas.height + 6) { f.y = -6; f.x = Math.random() * canvas.width; }
-        if (f.x > canvas.width + 6) { f.x = -6; }
-        if (f.x < -6) { f.x = canvas.width + 6; }
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(232, 246, 255, " + f.a + ")";
-        ctx.fill();
+        f.x += f.vx + Math.sin(f.y * 0.012) * 0.28;
+        f.rot += f.vrot;
+        if (f.y > canvas.height + 16) { f.y = -16; f.x = Math.random() * canvas.width; }
+        if (f.x > canvas.width + 16) { f.x = -16; }
+        if (f.x < -16) { f.x = canvas.width + 16; }
+        drawCrystalFlake(ctx, f.x, f.y, f.r, f.rot, f.a);
       }
       window.requestAnimationFrame(tick);
     }
     window.requestAnimationFrame(tick);
   }
 
+  // ---------- Calm Classic Winter Music (Web Audio Celesta: "Silent Night") ----------
+  var audioCtx = null;
+  var musicMaster = null;
+  var musicFilter = null;
+  var musicPlaying = false;
+  var musicTimer = null;
+  var musicWanted = true;
+  try {
+    if (window.localStorage.getItem(MUSIC_KEY) === "off") { musicWanted = false; }
+  } catch (e) { /* ignore */ }
+
+  var NOTE_HZ = {
+    C3: 130.81, F3: 174.61, G3: 196.00, A3: 220.00,
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99
+  };
+  // Calm 3/4 arrangement of Silent Night (beats, melody, soft bass)
+  var MELODY = [
+    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
+    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
+    ["D5", 2, "G3"], ["D5", 1, null], ["B4", 3, "G3"],
+    ["C5", 2, "C3"], ["C5", 1, null], ["G4", 3, "C4"],
+    ["A4", 2, "F3"], ["A4", 1, null], ["C5", 1.5, "F3"], ["B4", 0.5, null], ["A4", 1, null],
+    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
+    ["A4", 2, "F3"], ["A4", 1, null], ["C5", 1.5, "F3"], ["B4", 0.5, null], ["A4", 1, null],
+    ["G4", 1.5, "C3"], ["A4", 0.5, null], ["G4", 1, null], ["E4", 3, "C4"],
+    ["D5", 2, "G3"], ["D5", 1, null], ["F5", 1.5, "G3"], ["D5", 0.5, null], ["B4", 1, null],
+    ["C5", 3, "C3"], ["E5", 3, "C4"],
+    ["C5", 1, "G3"], ["G4", 1, null], ["E4", 1, null],
+    ["G4", 1.5, "G3"], ["F4", 0.5, null], ["D4", 1, null], ["C4", 3, "C3"]
+  ];
+  var BEAT_SEC = 0.44;
+  var noteIdx = 0;
+
+  function ensureAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { return false; }
+    if (!audioCtx) {
+      audioCtx = new AC();
+      musicFilter = audioCtx.createBiquadFilter();
+      musicFilter.type = "lowpass";
+      musicFilter.frequency.value = 1850;
+      musicMaster = audioCtx.createGain();
+      musicMaster.gain.value = 0.16;
+      musicFilter.connect(musicMaster);
+      musicMaster.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+    return true;
+  }
+
+  function playCelestaNote(freq, dur, vol) {
+    if (!audioCtx || !musicFilter) { return; }
+    var now = audioCtx.currentTime;
+    var o1 = audioCtx.createOscillator();
+    var o2 = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o1.type = "sine";
+    o1.frequency.setValueAtTime(freq, now);
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(freq * 2, now);
+    var g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.14, now);
+    o2.connect(g2);
+    o1.connect(g);
+    g2.connect(g);
+    g.connect(musicFilter);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.55);
+    o1.start(now); o2.start(now);
+    o1.stop(now + dur + 0.65); o2.stop(now + dur + 0.65);
+  }
+
+  function scheduleNextNote() {
+    if (!musicPlaying) { return; }
+    var item = MELODY[noteIdx];
+    noteIdx = (noteIdx + 1) % MELODY.length;
+    var dur = item[1] * BEAT_SEC;
+    if (item[0] && NOTE_HZ[item[0]]) {
+      playCelestaNote(NOTE_HZ[item[0]], dur, 0.34);
+    }
+    if (item[2] && NOTE_HZ[item[2]]) {
+      playCelestaNote(NOTE_HZ[item[2]], Math.max(1.1, dur), 0.16);
+    }
+    musicTimer = window.setTimeout(scheduleNextNote, dur * 1000);
+  }
+
+  function startMusic() {
+    if (musicPlaying) { return; }
+    if (!ensureAudio()) { return; }
+    musicPlaying = true;
+    updateMusicBtn();
+    scheduleNextNote();
+  }
+
+  function stopMusic() {
+    musicPlaying = false;
+    if (musicTimer) { window.clearTimeout(musicTimer); musicTimer = null; }
+    updateMusicBtn();
+  }
+
+  function updateMusicBtn() {
+    var btn = $("music-btn");
+    if (!btn) { return; }
+    var tr = t();
+    btn.setAttribute("aria-pressed", String(musicPlaying));
+    btn.textContent = musicPlaying ? tr.musicOn : tr.musicOff;
+  }
+
+  function toggleMusic() {
+    if (musicPlaying) {
+      musicWanted = false;
+      try { window.localStorage.setItem(MUSIC_KEY, "off"); } catch (e) {}
+      stopMusic();
+    } else {
+      musicWanted = true;
+      try { window.localStorage.setItem(MUSIC_KEY, "on"); } catch (e) {}
+      startMusic();
+    }
+  }
+
+  // ---------- Fireworks & Doors ----------
   var fwSparks = [];
   var fwRunning = false;
   function launchFireworks(bursts) {
@@ -236,7 +391,6 @@
 
   function t() { return I18N[lang] || I18N.en; }
 
-  // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
   function normalize(s) { return String(s || "").replace(/\s+/g, "").toUpperCase(); }
   function el(tag, text, cls) {
@@ -264,7 +418,6 @@
   }
   function readySlots() { return slots.filter(function (s) { return kind(s) === "ready"; }); }
 
-  // ---------- saved progress ----------
   var state = { started: false, done: false, current: null, solved: [] };
   function load() {
     try {
@@ -282,7 +435,6 @@
     try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
   }
 
-  // ---------- screens ----------
   var screens = ["screen-start", "screen-game", "screen-end"];
   function currentScreen() {
     for (var i = 0; i < screens.length; i++) {
@@ -317,6 +469,7 @@
     $("code-label").textContent = tr.codeLabel;
     $("open-door").textContent = tr.openDoor;
     $("end-title").textContent = tr.endTitle;
+    updateMusicBtn();
     document.querySelectorAll(".lang-switch button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
     });
@@ -444,8 +597,8 @@
     } else if (scr === "screen-end") { renderEnd(); }
   }
 
-  // ---------- events ----------
   function onStart() {
+    if (musicWanted && !musicPlaying) { startMusic(); }
     if (state.done) { renderEnd(); return; }
     state.started = true;
     var slot = state.current && kind(state.current) === "ready" && state.solved.indexOf(state.current) === -1
@@ -516,13 +669,13 @@
     $("main").focus();
   }
 
-  // ---------- boot ----------
   function init() {
     initSnow();
     lang = detectLang();
     load();
     state.solved = state.solved.filter(function (s) { return kind(s) === "ready"; });
     applyStaticStrings();
+    $("music-btn").addEventListener("click", toggleMusic);
     document.querySelectorAll(".lang-switch button").forEach(function (btn) {
       btn.addEventListener("click", function () { setLang(btn.getAttribute("data-lang")); });
     });
