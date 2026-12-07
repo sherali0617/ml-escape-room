@@ -289,16 +289,38 @@
     musicTimer = window.setTimeout(scheduleNextNote, dur * 1000);
   }
 
-  function startMusic() {
-    if (musicPlaying) { return; }
+  function startCelestaFallback() {
     if (!ensureAudio()) { return; }
     musicPlaying = true;
     updateMusicBtn();
     scheduleNextNote();
   }
 
+  function startMusic() {
+    if (musicPlaying) { return; }
+    var el = $("bg-audio");
+    if (el) {
+      el.volume = 0.45;
+      musicPlaying = true;
+      updateMusicBtn();
+      try {
+        var p = el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(function () {
+            if (!musicPlaying) { return; }
+            startCelestaFallback();
+          });
+        }
+        return;
+      } catch (e) { /* fall through to celesta */ }
+    }
+    startCelestaFallback();
+  }
+
   function stopMusic() {
     musicPlaying = false;
+    var el = $("bg-audio");
+    if (el) { try { el.pause(); } catch (e) { /* ignore */ } }
     if (musicTimer) { window.clearTimeout(musicTimer); musicTimer = null; }
     updateMusicBtn();
   }
@@ -699,6 +721,17 @@
     state.solved = state.solved.filter(function (s) { return kind(s) === "ready"; });
     applyStaticStrings();
     $("music-btn").addEventListener("click", toggleMusic);
+    var bgAudio = $("bg-audio");
+    if (bgAudio) {
+      bgAudio.addEventListener("error", function () {
+        if (musicPlaying && !musicTimer) { startCelestaFallback(); }
+      });
+    }
+    function autoUnlockAudio(ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("#music-btn")) { return; }
+      if (musicWanted && !musicPlaying) { startMusic(); }
+    }
+    document.addEventListener("pointerdown", autoUnlockAudio, { once: true });
     document.querySelectorAll(".lang-switch button").forEach(function (btn) {
       btn.addEventListener("click", function () { setLang(btn.getAttribute("data-lang")); });
     });
