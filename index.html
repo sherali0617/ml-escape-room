@@ -3,12 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ML Escape Room</title>
+<title>ML Escape Room · Winter Edition</title>
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
+<canvas id="snow-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+<canvas id="fw-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+<div id="shell-door" class="door-overlay" hidden aria-hidden="true">
+  <div class="door-stage">
+    <div class="door-frame">
+      <div class="door-glow"></div>
+      <div class="door-leaf">
+        <div class="door-panel"></div>
+        <div class="door-panel"></div>
+        <div class="door-knob"></div>
+      </div>
+    </div>
+    <p class="door-caption" id="shell-door-msg"></p>
+  </div>
+</div>
+
 <header class="bar">
-  <h1 class="brand" id="brand-title">ML Escape Room</h1>
+  <div class="brand-wrap">
+    <span class="brand-flake" aria-hidden="true">❄</span>
+    <h1 class="brand" id="brand-title">ML Escape Room</h1>
+  </div>
   <nav class="bar-links" aria-label="Game tools">
     <div class="lang-switch" role="group" aria-label="Language / Язык / Til">
       <button type="button" data-lang="en" aria-pressed="true">ENG</button>
@@ -23,7 +43,8 @@
 
 <main id="main" tabindex="-1">
   <!-- Start screen -->
-  <section id="screen-start" class="screen" hidden>
+  <section id="screen-start" class="screen glass-card" hidden>
+    <div class="winter-badge">❄ Winter ML Vault · AI-M6</div>
     <h2 id="team-name" class="team-name"></h2>
     <p class="lead" id="start-lead">Solve each room to get its code word. Type the code under the room to open the next door.</p>
     <ol id="room-list" class="room-list"></ol>
@@ -35,7 +56,9 @@
   <section id="screen-game" class="screen" hidden>
     <div class="progress" id="progress" aria-label="Progress"></div>
     <h2 id="room-heading" class="room-heading"></h2>
-    <iframe id="room-frame" class="room-frame" title="Current room"></iframe>
+    <div class="frame-shell">
+      <iframe id="room-frame" class="room-frame" title="Current room"></iframe>
+    </div>
     <form id="lock" class="lock" autocomplete="off">
       <label for="code-input" id="code-label">Code word</label>
       <div class="lock-row">
@@ -47,7 +70,8 @@
   </section>
 
   <!-- Final screen -->
-  <section id="screen-end" class="screen" hidden>
+  <section id="screen-end" class="screen glass-card" hidden>
+    <div class="winter-badge">✨❄ Escape Complete</div>
     <h2 class="escaped" id="end-title">You escaped</h2>
     <p class="lead" id="end-lead"></p>
     <ul id="summary" class="summary"></ul>

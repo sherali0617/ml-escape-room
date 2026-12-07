@@ -5,92 +5,180 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Purity Gate</title>
 <style>
-  :root { --bg:#12161f; --panel:#1b2230; --line:#34405a; --text:#eef1f7; --muted:#b3bcd0; --accent:#ffc857; --good:#7ee0a3; --bad:#ff9b9b; }
+  :root { --bg:#071222; --panel:rgba(15,32,56,.82); --line:rgba(156,213,255,.26); --text:#f0f6ff; --muted:#b5cbe4; --ice:#8be0ff; --accent:#ffd166; --accent2:#f4a836; --good:#7ee8b0; --bad:#ff9ca8; }
   * { box-sizing: border-box; }
-  body { margin:0; padding:16px; font:16px/1.5 system-ui,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+  body {
+    margin:0; padding:16px; min-height:100vh; color:var(--text);
+    font:16px/1.5 system-ui,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(600px 320px at 12% 0%, rgba(110,243,197,.12), transparent 60%),
+      radial-gradient(560px 340px at 90% 5%, rgba(139,224,255,.15), transparent 62%),
+      linear-gradient(180deg, #071222 0%, #0d203b 100%);
+    overflow-x:hidden;
+  }
+  .fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  #snow { z-index:1; }
+  #fw { z-index:30; }
+  .wrap { position:relative; z-index:2; max-width:52rem; margin:0 auto; }
   .room-top { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 12px; }
-  h1 { font-size:1.3rem; margin:0 0 4px; }
-  .lang-switch { display:inline-flex; border:1px solid var(--line); border-radius:6px; padding:2px; gap:2px; background:#0d1119; flex-shrink:0; }
-  .lang-switch button { font:inherit; font-size:.78rem; font-weight:700; min-height:28px; padding:3px 9px; border-radius:4px; border:0; background:transparent; color:var(--muted); margin:0; cursor:pointer; }
-  .lang-switch button:hover:not([aria-pressed="true"]) { color:var(--text); background:var(--panel); }
-  .lang-switch button[aria-pressed="true"] { background:var(--accent); color:#1a1405; }
+  h1 { font-size:1.3rem; margin:0 0 4px; color:#fff; }
+  .lang-switch { display:inline-flex; border:1px solid var(--line); border-radius:8px; padding:2px; gap:2px; background:rgba(6,15,29,.85); flex-shrink:0; }
+  .lang-switch button { font:inherit; font-size:.78rem; font-weight:700; min-height:28px; padding:3px 9px; border-radius:5px; border:0; background:transparent; color:var(--muted); margin:0; cursor:pointer; }
+  .lang-switch button:hover:not([aria-pressed="true"]) { color:var(--text); background:rgba(139,224,255,.14); }
+  .lang-switch button[aria-pressed="true"] { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#1a1405; }
   p { margin:6px 0; }
   .muted { color:var(--muted); }
-  .goal { border:1px solid var(--accent); border-radius:8px; padding:10px 12px; margin:10px 0; background:var(--panel); }
-  .qcard { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:12px 0; background:#161c28; }
-  .qcard h2 { font-size:1.02rem; margin:0 0 6px; color:var(--accent); }
-  .wrap { overflow-x:auto; margin:10px 0; }
+  .goal { border:1px solid rgba(255,209,102,.45); border-radius:12px; padding:10px 13px; margin:10px 0; background:var(--panel); backdrop-filter:blur(10px); }
+
+  .stepper { display:flex; align-items:center; gap:8px; margin:12px 0; flex-wrap:wrap; }
+  .step-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:99px; font-size:.83rem; font-weight:700; border:1px solid var(--line); background:rgba(8,20,38,.7); color:var(--muted); }
+  .step-pill.active { border-color:var(--accent); color:var(--accent); background:rgba(255,209,102,.12); box-shadow:0 0 14px rgba(255,209,102,.16); }
+  .step-pill.done { border-color:rgba(126,232,176,.6); color:var(--good); background:rgba(126,232,176,.1); }
+
+  .qcard {
+    border:1px solid var(--line); border-radius:14px; padding:15px 16px; margin:12px 0;
+    background:var(--panel); backdrop-filter:blur(12px);
+    box-shadow:0 12px 32px rgba(2,9,22,.4), inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .qcard[hidden] { display:none; }
+  .qcard.shake { animation:shake .32s; }
+  @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .qcard h2 { font-size:1.06rem; margin:0 0 6px; color:var(--ice); }
+
+  .wrap-tbl { overflow-x:auto; margin:10px 0; border:1px solid var(--line); border-radius:10px; }
   table { border-collapse:collapse; width:100%; min-width:24rem; }
-  th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; font-size:.9rem; }
-  th { background:var(--panel); }
-  .churn { color:#ff9b9b; font-weight:600; }
-  .stay { color:#7ee0a3; font-weight:600; }
-  .choices, .opts { display:grid; gap:7px; margin:10px 0 4px; }
-  label.choice, label.opt { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:8px; padding:9px 11px; background:var(--panel); cursor:pointer; }
-  label.choice:hover, label.opt:hover { border-color:var(--accent); }
+  th, td { border-bottom:1px solid var(--line); padding:6px 9px; text-align:left; font-size:.88rem; }
+  tr:last-child td { border-bottom:0; }
+  th { background:rgba(7,17,33,.85); color:var(--ice); }
+  .churn { color:#ff9ca8; font-weight:700; }
+  .stay { color:#7ee8b0; font-weight:700; }
+
+  .choices, .opts { display:grid; gap:8px; margin-top:10px; }
+  label.choice, label.opt {
+    display:flex; gap:10px; align-items:flex-start; border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; background:rgba(8,21,39,.72); cursor:pointer; transition:.15s ease;
+  }
+  label.choice:hover, label.opt:hover { border-color:var(--ice); transform:translateY(-1px); }
   label.choice input, label.opt input { margin-top:4px; width:17px; height:17px; accent-color:var(--accent); flex-shrink:0; cursor:pointer; }
+
   .preview { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin:10px 0 2px; }
-  .group-card { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:var(--panel); }
+  .group-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:rgba(7,17,33,.78); }
   .group-card h3 { font-size:.95rem; margin:0 0 4px; color:var(--accent); }
-  button.action { font:inherit; padding:8px 16px; min-height:40px; border-radius:6px; border:0; background:var(--accent); color:#1a1405; font-weight:700; cursor:pointer; margin-top:4px; }
-  :focus-visible { outline:3px solid #8ec5ff; outline-offset:2px; }
-  #feedback { min-height:1.5em; font-weight:600; margin-top:10px; }
+
+  button.action {
+    font:inherit; padding:9px 18px; min-height:42px; border-radius:9px; border:0;
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#1a1405; font-weight:800;
+    cursor:pointer; margin-top:6px; box-shadow:0 5px 18px rgba(255,209,102,.26);
+  }
+  button.action:hover { filter:brightness(1.06); }
+  :focus-visible { outline:3px solid var(--ice); outline-offset:2px; }
+  #feedback { min-height:1.5em; font-weight:700; margin-top:10px; }
   #feedback.bad { color:var(--bad); }
   #feedback.good { color:var(--good); }
-  #exit-box { display:none; border:2px solid var(--good); border-radius:8px; padding:10px 12px; margin:10px 0; }
+
+  #exit-box { display:none; border:2px solid var(--good); border-radius:14px; padding:14px 16px; margin:12px 0; background:rgba(13,38,44,.75); box-shadow:0 0 28px rgba(126,232,176,.2); }
   #exit-box.on { display:block; }
-  #exit-code { font-size:1.6rem; letter-spacing:.12em; font-weight:700; color:var(--good); }
-  .lesson { margin-top:16px; padding-top:8px; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); }
+  #exit-code { font-size:1.75rem; letter-spacing:.14em; font-weight:800; color:var(--good); margin:4px 0; }
+  .lesson { margin-top:16px; padding-top:10px; border-top:1px solid var(--line); font-size:.88rem; color:var(--muted); }
+
+  .door-ov { position:fixed; inset:0; z-index:25; display:grid; place-items:center; background:rgba(4,11,22,.82); backdrop-filter:blur(7px); }
+  .door-ov[hidden] { display:none; }
+  .door-stage { display:flex; flex-direction:column; align-items:center; gap:12px; perspective:850px; }
+  .door-frame {
+    position:relative; width:152px; height:220px; border:4px solid #9ed8ff; border-bottom-width:7px;
+    border-radius:78px 78px 7px 7px;
+    background:radial-gradient(circle at 50% 45%, rgba(255,225,140,.95), rgba(110,243,197,.45) 55%, #091628 92%);
+    box-shadow:0 0 38px rgba(139,224,255,.35), inset 0 0 22px rgba(255,209,102,.48);
+    transform-style:preserve-3d; transition:transform .8s cubic-bezier(.22,.8,.25,1);
+  }
+  .door-leaf {
+    position:absolute; inset:0; border-radius:74px 74px 4px 4px;
+    background:linear-gradient(160deg,#1c3e6b 0%,#102544 58%,#0b1a30 100%);
+    border:2px solid rgba(255,209,102,.55); padding:20px 14px 12px; display:flex; flex-direction:column; gap:12px;
+    transform-origin:left center; transition:transform .68s cubic-bezier(.2,.85,.28,1);
+  }
+  .door-p { flex:1; border:1.5px solid rgba(158,216,255,.38); border-radius:36px 36px 5px 5px; background:rgba(255,255,255,.04); }
+  .door-p + .door-p { border-radius:5px; }
+  .door-knob { position:absolute; right:12px; top:52%; width:14px; height:14px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff3c4,#f4a836); box-shadow:0 0 10px rgba(255,209,102,.85); }
+  .door-ov.opening .door-leaf { transform:rotateY(-82deg); }
+  .door-ov.entering .door-frame { transform:scale(1.24) translateZ(50px); }
+  .door-cap { margin:0; font-size:1rem; font-weight:800; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,.65); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .qcard.shake { animation:none; }
+    .door-leaf, .door-frame { transition:none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="room-top">
-  <h1 id="r-title">The Purity Gate</h1>
-  <div class="lang-switch" role="group" aria-label="Language / Язык / Til">
-    <button type="button" data-lang="en" aria-pressed="true">ENG</button>
-    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
-    <button type="button" data-lang="uz" aria-pressed="false">UZB</button>
+<canvas id="snow" class="fx" aria-hidden="true"></canvas>
+<canvas id="fw" class="fx" aria-hidden="true"></canvas>
+
+<div id="door-ov" class="door-ov" hidden aria-hidden="true">
+  <div class="door-stage">
+    <div class="door-frame">
+      <div class="door-leaf">
+        <div class="door-p"></div><div class="door-p"></div><div class="door-knob"></div>
+      </div>
+    </div>
+    <p class="door-cap" id="door-cap"></p>
   </div>
 </div>
-<p class="muted" id="r-sub"></p>
 
-<div class="goal" id="r-goal"></div>
-
-<section class="qcard">
-  <h2 id="q1-h"></h2>
-  <p class="muted" id="q1-p"></p>
-  <div class="wrap">
-    <table aria-label="Eight customers">
-      <thead><tr><th scope="col">ID</th><th scope="col" id="th-m"></th><th scope="col" id="th-s"></th><th scope="col" id="th-l"></th><th scope="col" id="th-o"></th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+<div class="wrap">
+  <div class="room-top">
+    <h1 id="r-title">The Purity Gate</h1>
+    <div class="lang-switch" role="group" aria-label="Language / Язык / Til">
+      <button type="button" data-lang="en" aria-pressed="true">ENG</button>
+      <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      <button type="button" data-lang="uz" aria-pressed="false">UZB</button>
+    </div>
   </div>
-  <div class="choices" id="choices" role="radiogroup" aria-label="Candidate split questions"></div>
-  <div class="preview" id="preview" aria-live="polite"></div>
-</section>
+  <p class="muted" id="r-sub"></p>
+  <div class="goal" id="r-goal"></div>
 
-<section class="qcard">
-  <h2 id="q2-h"></h2>
-  <p class="muted" id="q2-p"></p>
-  <div class="opts" id="q2-opts" role="radiogroup"></div>
-</section>
+  <div class="stepper" aria-label="Question progress">
+    <span class="step-pill active" id="st-0">1</span>
+    <span class="step-pill" id="st-1">2</span>
+    <span class="step-pill" id="st-2">3</span>
+  </div>
 
-<section class="qcard">
-  <h2 id="q3-h"></h2>
-  <p class="muted" id="q3-p"></p>
-  <div class="opts" id="q3-opts" role="radiogroup"></div>
-</section>
+  <section class="qcard" id="card-0">
+    <h2 id="q1-h"></h2>
+    <p class="muted" id="q1-p"></p>
+    <div class="wrap-tbl">
+      <table aria-label="Eight customers">
+        <thead><tr><th scope="col">ID</th><th scope="col" id="th-m"></th><th scope="col" id="th-s"></th><th scope="col" id="th-l"></th><th scope="col" id="th-o"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="choices" id="choices" role="radiogroup" aria-label="Candidate split questions"></div>
+    <div class="preview" id="preview" aria-live="polite"></div>
+  </section>
 
-<button class="action" id="check" type="button"></button>
-<p id="feedback" role="status"></p>
+  <section class="qcard" id="card-1" hidden>
+    <h2 id="q2-h"></h2>
+    <p class="muted" id="q2-p"></p>
+    <div class="opts" id="q2-opts" role="radiogroup"></div>
+  </section>
 
-<div id="exit-box">
-  <p id="exit-label"></p>
-  <p id="exit-code"></p>
-  <p class="muted" id="exit-hint"></p>
+  <section class="qcard" id="card-2" hidden>
+    <h2 id="q3-h"></h2>
+    <p class="muted" id="q3-p"></p>
+    <div class="opts" id="q3-opts" role="radiogroup"></div>
+  </section>
+
+  <button class="action" id="check" type="button"></button>
+  <p id="feedback" role="status"></p>
+
+  <div id="exit-box">
+    <p id="exit-label"></p>
+    <p id="exit-code"></p>
+    <p class="muted" id="exit-hint"></p>
+  </div>
+
+  <p class="lesson" id="r-lesson"></p>
 </div>
-
-<p class="lesson" id="r-lesson"></p>
 
 <script>
 (function () {
@@ -99,138 +187,115 @@
   var SLOT = "room-3";
   var CODE = "PURITY";
   var LANG_KEY = "ml-escape-room:lang";
+  var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var T = {
     en: {
-      title: "The Purity Gate",
+      title: "❄ The Purity Gate",
       sub: "We have 8 customers: <strong>4 Churned</strong> and <strong>4 Stayed</strong> (parent Gini = 0.500).",
-      goal: "<strong>Goal (3 questions):</strong> Pick the cleanest split and answer both Gini & validation questions to unlock the code.",
+      goal: "<strong>Goal (3 doors):</strong> Solve each question to launch fireworks and unlock the door to the next challenge.",
+      steps: ["1 · Best split", "2 · Weighted Gini", "3 · Validation check"],
       q1h: "Question 1 of 3 · Best split question",
       q1p: "Select the question with the lowest weighted Gini across its two child groups.",
       th: ["Monthly contract?", "Support call?", "Late payment > 1?", "Outcome"],
       yes: "Yes", no: "No", churned: "Churned", stayed: "Stayed",
-      q: {
-        support: "Q1: Did the customer make a support call?",
-        late: "Q2: Does the customer have > 1 late payment?",
-        monthly: "Q3: Is the customer on a monthly contract?"
-      },
+      q: { support: "Q1: Did the customer make a support call?", late: "Q2: Does the customer have > 1 late payment?", monthly: "Q3: Is the customer on a monthly contract?" },
       grpYes: function (n) { return "Answer = Yes (" + n + " of 8)"; },
       grpNo: function (n) { return "Answer = No (" + n + " of 8)"; },
       grpCounts: function (c, s) { return "Churned: " + c + ", Stayed: " + s; },
       grpGini: function (g) { return "Group Gini = " + g; },
       q2h: "Question 2 of 3 · Weighted Gini math",
       q2p: "For 8 customers, a split makes Group A (2 customers, Gini 0.000) and Group B (6 customers, Gini 0.444). What is the weighted Gini?",
-      q2o: {
-        avg: "(0.000 + 0.444) / 2 = 0.222",
-        weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333",
-        diff: "0.500 − 0.444 = 0.056"
-      },
+      q2o: { avg: "(0.000 + 0.444) / 2 = 0.222", weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333", diff: "0.500 − 0.444 = 0.056" },
       q3h: "Question 3 of 3 · Pure training leaves",
       q3p: "A deep decision tree reaches Gini = 0 in every leaf on the training set. Does that prove it will perform well on new customers?",
-      q3o: {
-        yes: "Yes, Gini = 0 on train guarantees generalization",
-        val: "No — the tree may have memorized noise (overfitting), so we must check validation error",
-        root: "Yes, as long as we remove the root split"
-      },
-      btn: "Check all 3 answers",
+      q3o: { yes: "Yes, Gini = 0 on train guarantees generalization", val: "No — the tree may have memorized noise (overfitting), so we must check validation error", root: "Yes, as long as we remove the root split" },
+      btnNext: "Check & open next door",
+      btnFinal: "Check & unlock room code",
+      doorNext: "Correct! Opening door to next question...",
+      doorWin: "All 3 doors unlocked! Revealing code...",
       exitLabel: "The door code is:",
       exitHint: "Type this code under the room to open the door.",
       lesson: "Lesson link: M4C3, decision tree splits. Gini is 0 for a pure group and 0.5 for a 50/50 mix; the best split minimizes the weighted Gini, and leaf quality must be checked on validation.",
-      msgPick: "Question 1: Pick one of the three split questions first.",
-      msgSupport: "Question 1: Support call splits into two 50/50 groups (Gini 0.500 each), giving weighted Gini 0.500 — no purity gain.",
-      msgLate: "Question 1: Trap! Yes (2/8) is pure (Gini 0.000), but No (6/8) has Gini 0.444. Weighted Gini is 0.333 — another split goes lower!",
-      msgQ2Empty: "Question 2: Choose the correct weighted Gini calculation.",
-      msgQ2Bad: "Question 2: Don't take a plain average of the two Ginis — weight each group by its size share (2/8 and 6/8).",
-      msgQ3Empty: "Question 3: Answer whether Gini = 0 on train proves a good model.",
-      msgQ3Bad: "Question 3: Pure leaves on train can just mean the tree memorized examples (overfitting). Always verify on validation.",
+      msgPick: "Pick one of the three split questions first.",
+      msgSupport: "Support call splits into two 50/50 groups (Gini 0.500 each), giving weighted Gini 0.500 — no purity gain.",
+      msgLate: "Trap! Yes (2/8) is pure (Gini 0.000), but No (6/8) has Gini 0.444. Weighted Gini is 0.333 — another split goes lower!",
+      msgQ2Empty: "Choose the correct weighted Gini calculation.",
+      msgQ2Bad: "Don't take a plain average of the two Ginis — weight each group by its size share (2/8 and 6/8).",
+      msgQ3Empty: "Answer whether Gini = 0 on train proves a good model.",
+      msgQ3Bad: "Pure leaves on train can just mean the tree memorized examples (overfitting). Always verify on validation.",
       msgWin: function (w) { return "All 3 questions solved! Monthly contract gives weighted Gini = " + w + ", the lowest split."; }
     },
     ru: {
-      title: "Ворота чистоты",
+      title: "❄ Ворота чистоты",
       sub: "Дано 8 клиентов: <strong>4 ушли</strong> и <strong>4 остались</strong> (Джини родителя = 0.500).",
-      goal: "<strong>Цель (3 вопроса):</strong> Найдите лучшее разбиение и ответьте на вопросы о взвешенном Джини и валидации.",
+      goal: "<strong>Цель (3 двери):</strong> Решите каждый вопрос — запустится салют и откроется дверь к следующему заданию.",
+      steps: ["1 · Лучшее разбиение", "2 · Взвешенный Джини", "3 · Проверка validation"],
       q1h: "Вопрос 1 из 3 · Лучший вопрос для разбиения",
       q1p: "Выберите вопрос с наименьшим взвешенным Джини по двум дочерним группам.",
       th: ["Месячный контракт?", "Звонок в поддержку?", "Просрочек > 1?", "Итог"],
       yes: "Да", no: "Нет", churned: "Ушёл", stayed: "Остался",
-      q: {
-        support: "В1: Обращался ли клиент в поддержку?",
-        late: "В2: Есть ли у клиента > 1 просрочки оплаты?",
-        monthly: "В3: У клиента месячный контракт?"
-      },
+      q: { support: "В1: Обращался ли клиент в поддержку?", late: "В2: Есть ли у клиента > 1 просрочки оплаты?", monthly: "В3: У клиента месячный контракт?" },
       grpYes: function (n) { return "Ответ = Да (" + n + " из 8)"; },
       grpNo: function (n) { return "Ответ = Нет (" + n + " из 8)"; },
       grpCounts: function (c, s) { return "Ушли: " + c + ", Остались: " + s; },
       grpGini: function (g) { return "Джини группы = " + g; },
       q2h: "Вопрос 2 из 3 · Взвешенный Джини",
       q2p: "Из 8 клиентов разбиение даёт Группу A (2 клиента, Джини 0.000) и Группу B (6 клиентов, Джини 0.444). Чему равен взвешенный Джини?",
-      q2o: {
-        avg: "(0.000 + 0.444) / 2 = 0.222",
-        weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333",
-        diff: "0.500 − 0.444 = 0.056"
-      },
+      q2o: { avg: "(0.000 + 0.444) / 2 = 0.222", weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333", diff: "0.500 − 0.444 = 0.056" },
       q3h: "Вопрос 3 из 3 · Чистые листья на train",
       q3p: "Глубокое дерево получило Джини = 0 в каждом листе на обучающей выборке. Доказывает ли это, что модель хороша для новых клиентов?",
-      q3o: {
-        yes: "Да, Джини = 0 на train гарантирует качество",
-        val: "Нет — дерево могло запомнить шум (переобучение), нужно проверить на validation",
-        root: "Да, если убрать корневой вопрос"
-      },
-      btn: "Проверить все 3 ответа",
+      q3o: { yes: "Да, Джини = 0 на train гарантирует качество", val: "Нет — дерево могло запомнить шум (переобучение), нужно проверить на validation", root: "Да, если убрать корневой вопрос" },
+      btnNext: "Проверить и открыть дверь",
+      btnFinal: "Проверить и получить код",
+      doorNext: "Верно! Открываем дверь к следующему вопросу...",
+      doorWin: "Все 3 двери открыты! Показываем код...",
       exitLabel: "Код двери:",
       exitHint: "Введите этот код под комнатой, чтобы открыть дверь.",
       lesson: "Lesson link (Ссылка на урок): M4C3, разбиение в дереве решений. Джини = 0 для чистой группы и 0.5 для 50/50; нужно минимизировать взвешенный Джини и проверять дерево на validation.",
-      msgPick: "Вопрос 1: Сначала выберите один из трёх вопросов для разбиения.",
-      msgSupport: "Вопрос 1: Звонок в поддержку делит 50/50 (Джини по 0.500), взвешенный Джини = 0.500 — улучшения нет.",
-      msgLate: "Вопрос 1: Ловушка! «Да» (2/8) чистая (0.000), но «Нет» (6/8) даёт 0.444. Взвешенный Джини = 0.333 — есть вариант ниже!",
-      msgQ2Empty: "Вопрос 2: Выберите правильный расчёт взвешенного Джини.",
-      msgQ2Bad: "Вопрос 2: Не берите простое среднее — умножайте Джини каждой группы на её долю (2/8 и 6/8).",
-      msgQ3Empty: "Вопрос 3: Ответьте, гарантирует ли Джини = 0 на train хорошую модель.",
-      msgQ3Bad: "Вопрос 3: Чистые листья на train часто означают запоминание примеров (overfitting). Проверяйте на validation.",
+      msgPick: "Сначала выберите один из трёх вопросов для разбиения.",
+      msgSupport: "Звонок в поддержку делит 50/50 (Джини по 0.500), взвешенный Джини = 0.500 — улучшения нет.",
+      msgLate: "Ловушка! «Да» (2/8) чистая (0.000), но «Нет» (6/8) даёт 0.444. Взвешенный Джини = 0.333 — есть вариант ниже!",
+      msgQ2Empty: "Выберите правильный расчёт взвешенного Джини.",
+      msgQ2Bad: "Не берите простое среднее — умножайте Джини каждой группы на её долю (2/8 и 6/8).",
+      msgQ3Empty: "Ответьте, гарантирует ли Джини = 0 на train хорошую модель.",
+      msgQ3Bad: "Чистые листья на train часто означают запоминание примеров (overfitting). Проверяйте на validation.",
       msgWin: function (w) { return "Все 3 вопроса решены! Месячный контракт даёт минимальный взвешенный Джини = " + w + "."; }
     },
     uz: {
-      title: "Soflik darvozasi",
+      title: "❄ Soflik darvozasi",
       sub: "8 ta mijoz bor: <strong>4 tasi ketgan</strong> va <strong>4 tasi qolgan</strong> (ota Gini = 0.500).",
-      goal: "<strong>Maqsad (3 ta savol):</strong> Eng toza bo‘linishni toping hamda vaznli Gini va validation bo‘yicha 2 ta savolga javob bering.",
+      goal: "<strong>Maqsad (3 ta eshik):</strong> Har bir savolni to‘g‘ri yeching — salyut otiladi va keyingi savolga eshik ochiladi.",
+      steps: ["1 · Eng yaxshi split", "2 · Vaznli Gini", "3 · Validation tekshiruvi"],
       q1h: "1-savol (3 tadan) · Eng yaxshi bo‘linish savoli",
       q1p: "Ikkita bola guruh bo‘yicha eng kichik vaznli Gini beradigan savolni tanlang.",
       th: ["Oylik shartnoma?", "Qo‘llab-quvvatlashga qo‘ng‘iroq?", "Kechikish > 1?", "Natija"],
       yes: "Ha", no: "Yo‘q", churned: "Ketgan", stayed: "Qolgan",
-      q: {
-        support: "S1: Mijoz qo‘llab-quvvatlashga qo‘ng‘iroq qilganmi?",
-        late: "S2: Mijozda 1 tadan ko‘p kechikish bormi?",
-        monthly: "S3: Mijoz oylik shartnomadami?"
-      },
+      q: { support: "S1: Mijoz qo‘llab-quvvatlashga qo‘ng‘iroq qilganmi?", late: "S2: Mijozda 1 tadan ko‘p kechikish bormi?", monthly: "S3: Mijoz oylik shartnomadami?" },
       grpYes: function (n) { return "Javob = Ha (8 tadan " + n + " ta)"; },
       grpNo: function (n) { return "Javob = Yo‘q (8 tadan " + n + " ta)"; },
       grpCounts: function (c, s) { return "Ketgan: " + c + ", Qolgan: " + s; },
       grpGini: function (g) { return "Guruh Gini = " + g; },
       q2h: "2-savol (3 tadan) · Vaznli Gini hisobi",
       q2p: "8 ta mijozdan A guruh (2 ta mijoz, Gini 0.000) va B guruh (6 ta mijoz, Gini 0.444) hosil bo‘ldi. Vaznli Gini nechaga teng?",
-      q2o: {
-        avg: "(0.000 + 0.444) / 2 = 0.222",
-        weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333",
-        diff: "0.500 − 0.444 = 0.056"
-      },
+      q2o: { avg: "(0.000 + 0.444) / 2 = 0.222", weighted: "(2/8) × 0.000 + (6/8) × 0.444 = 0.333", diff: "0.500 − 0.444 = 0.056" },
       q3h: "3-savol (3 tadan) · Train da sof barglar",
       q3p: "Chuqur qaror daraxti train ma’lumotlarida har bir bargda Gini = 0 ga erishdi. Bu yangi mijozlarda ham yaxshi ishlashini isbotlaydimi?",
-      q3o: {
-        yes: "Ha, train da Gini = 0 yaxshi model ekanini kafolatlaydi",
-        val: "Yo‘q — daraxt shovqinni yodlab olgan (overfitting) bo‘lishi mumkin, validation da tekshirish shart",
-        root: "Ha, agar ildiz tugunni olib tashlasak"
-      },
-      btn: "3 ta javobni tekshirish",
+      q3o: { yes: "Ha, train da Gini = 0 yaxshi model ekanini kafolatlaydi", val: "Yo‘q — daraxt shovqinni yodlab olgan (overfitting) bo‘lishi mumkin, validation da tekshirish shart", root: "Ha, agar ildiz tugunni olib tashlasak" },
+      btnNext: "Tekshirish va eshikni ochish",
+      btnFinal: "Tekshirish va kodni olish",
+      doorNext: "Barakalla! Keyingi savol eshigi ochilmoqda...",
+      doorWin: "Barcha 3 ta eshik ochildi! Kod chiqmoqda...",
       exitLabel: "Eshik kodi:",
       exitHint: "Eshikni ochish uchun bu kodni xona ostiga kiriting.",
       lesson: "Lesson link (Dars havolasi): M4C3, qaror daraxtida bo‘linish. Sof guruhda Gini = 0, 50/50 da 0.5; eng yaxshi bo‘linish vaznli Gini ni minimallashtiradi va natija validation da tekshiriladi.",
-      msgPick: "1-savol: Avval uchta bo‘linish savolidan birini tanlang.",
-      msgSupport: "1-savol: Qo‘ng‘iroq savoli 50/50 ikki guruhga bo‘ladi (Gini 0.500), vaznli Gini = 0.500 — foyda yo‘q.",
-      msgLate: "1-savol: Tuzoq! Ha (2/8) sof (0.000), lekin Yo‘q (6/8) da Gini 0.444. Vaznli Gini = 0.333 — bundan pastrog‘i bor!",
-      msgQ2Empty: "2-savol: To‘g‘ri vaznli Gini hisobini tanlang.",
-      msgQ2Bad: "2-savol: Ikkala Gini ning oddiy o‘rtachasini olmang — har bir guruhni uning ulushiga (2/8 va 6/8) ko‘paytiring.",
-      msgQ3Empty: "3-savol: Train da Gini = 0 yaxshi modelni isbotlaydimi-yo‘qmi, tanlang.",
-      msgQ3Bad: "3-savol: Train dagi sof barglar daraxt misollarni yodlab olganini (overfitting) bildirishi mumkin. Validation da tekshiring.",
+      msgPick: "Avval uchta bo‘linish savolidan birini tanlang.",
+      msgSupport: "Qo‘ng‘iroq savoli 50/50 ikki guruhga bo‘ladi (Gini 0.500), vaznli Gini = 0.500 — foyda yo‘q.",
+      msgLate: "Tuzoq! Ha (2/8) sof (0.000), lekin Yo‘q (6/8) da Gini 0.444. Vaznli Gini = 0.333 — bundan pastrog‘i bor!",
+      msgQ2Empty: "To‘g‘ri vaznli Gini hisobini tanlang.",
+      msgQ2Bad: "Ikkala Gini ning oddiy o‘rtachasini olmang — har bir guruhni uning ulushiga (2/8 va 6/8) ko‘paytiring.",
+      msgQ3Empty: "Train da Gini = 0 yaxshi modelni isbotlaydimi-yo‘qmi, tanlang.",
+      msgQ3Bad: "Train dagi sof barglar daraxt misollarni yodlab olganini (overfitting) bildirishi mumkin. Validation da tekshiring.",
       msgWin: function (w) { return "Barcha 3 ta savol yechildi! Oylik shartnoma eng kichik vaznli Gini beradi: " + w + "."; }
     }
   };
@@ -246,10 +311,71 @@
     { id: "C8", monthly: false, support: false, late: false, churned: false }
   ];
 
+  function initSnow() {
+    var c = document.getElementById("snow");
+    if (!c || REDUCED) { return; }
+    var ctx = c.getContext("2d"), fl = [];
+    function sz() { c.width = window.innerWidth; c.height = window.innerHeight; }
+    sz(); window.addEventListener("resize", sz);
+    for (var i = 0; i < 40; i++) {
+      fl.push({ x: Math.random() * c.width, y: Math.random() * c.height, r: 1 + Math.random() * 2.2, vy: 0.4 + Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.4, a: 0.25 + Math.random() * 0.5 });
+    }
+    function tick() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (var i = 0; i < fl.length; i++) {
+        var f = fl[i]; f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.02) * 0.2;
+        if (f.y > c.height + 5) { f.y = -5; f.x = Math.random() * c.width; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(232,246,255," + f.a + ")"; ctx.fill();
+      }
+      window.requestAnimationFrame(tick);
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  var sparks = [], fwOn = false;
+  function fireworks(bursts) {
+    var c = document.getElementById("fw");
+    if (!c || REDUCED) { return; }
+    c.width = window.innerWidth; c.height = window.innerHeight;
+    var ctx = c.getContext("2d"), cols = ["#ffd166", "#8be0ff", "#6ef3c5", "#ffffff", "#ff9ca8"];
+    for (var b = 0; b < (bursts || 2); b++) {
+      (function (d) {
+        window.setTimeout(function () {
+          var cx = c.width * (0.2 + Math.random() * 0.6), cy = c.height * (0.18 + Math.random() * 0.35);
+          var col = cols[Math.floor(Math.random() * cols.length)];
+          for (var i = 0; i < 36; i++) {
+            var a = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.15, sp = 2 + Math.random() * 4;
+            sparks.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.015 + Math.random() * 0.012, col: Math.random() > 0.3 ? col : "#fff" });
+          }
+          if (!fwOn) { fwOn = true; stepFw(ctx, c); }
+        }, d * 180);
+      })(b);
+    }
+  }
+  function stepFw(ctx, c) {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy += 0.06; s.vx *= 0.985; s.life -= s.decay;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.globalAlpha = s.life; ctx.beginPath(); ctx.arc(s.x, s.y, 2.3, 0, Math.PI * 2); ctx.fillStyle = s.col; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (sparks.length) { window.requestAnimationFrame(function () { stepFw(ctx, c); }); } else { fwOn = false; ctx.clearRect(0, 0, c.width, c.height); }
+  }
+
+  function doorTransition(caption, cb) {
+    if (REDUCED) { cb(); return; }
+    var ov = document.getElementById("door-ov");
+    document.getElementById("door-cap").textContent = caption;
+    ov.hidden = false; ov.classList.remove("opening", "entering"); void ov.offsetWidth;
+    ov.classList.add("opening");
+    window.setTimeout(function () { ov.classList.add("entering"); }, 320);
+    window.setTimeout(function () { ov.hidden = true; ov.classList.remove("opening", "entering"); cb(); }, 920);
+  }
+
   var qKeys = ["support", "late", "monthly"];
-  var lang = "en";
-  var selectedKey = null;
-  var lastState = null;
+  var lang = "en", step = 0, solvedAll = false, busy = false, selectedKey = null, lastState = null;
   var q2Spans = {}, q3Spans = {};
 
   function detectLang() {
@@ -263,20 +389,14 @@
   }
 
   function gini(list) {
-    if (list.length === 0) { return 0; }
-    var c = list.filter(function (x) { return x.churned; }).length;
-    var p = c / list.length;
-    var q = 1 - p;
+    if (!list.length) { return 0; }
+    var c = list.filter(function (x) { return x.churned; }).length, p = c / list.length, q = 1 - p;
     return 1 - (p * p + q * q);
   }
-
   function splitStats(key) {
-    var yes = customers.filter(function (x) { return x[key]; });
-    var no = customers.filter(function (x) { return !x[key]; });
-    var gy = gini(yes);
-    var gn = gini(no);
-    var weighted = (yes.length / customers.length) * gy + (no.length / customers.length) * gn;
-    return { yes: yes, no: no, gy: gy, gn: gn, weighted: weighted };
+    var yes = customers.filter(function (x) { return x[key]; }), no = customers.filter(function (x) { return !x[key]; });
+    var gy = gini(yes), gn = gini(no);
+    return { yes: yes, no: no, gy: gy, gn: gn, weighted: (yes.length / customers.length) * gy + (no.length / customers.length) * gn };
   }
 
   var tbody = document.getElementById("rows");
@@ -291,34 +411,22 @@
     return { c: c, mTd: mTd, sTd: sTd, lTd: lTd, oTd: oTd };
   });
 
-  var choicesEl = document.getElementById("choices");
-  var qSpans = {};
+  var choicesEl = document.getElementById("choices"), qSpans = {};
   qKeys.forEach(function (k) {
-    var lbl = document.createElement("label");
-    lbl.className = "choice";
-    var r = document.createElement("input");
-    r.type = "radio"; r.name = "split"; r.value = k;
-    r.addEventListener("change", function () {
-      selectedKey = k;
-      renderPreview(selectedKey);
-    });
-    var span = document.createElement("span");
-    qSpans[k] = span;
-    lbl.appendChild(r); lbl.appendChild(span);
-    choicesEl.appendChild(lbl);
+    var lbl = document.createElement("label"); lbl.className = "choice";
+    var r = document.createElement("input"); r.type = "radio"; r.name = "split"; r.value = k;
+    r.addEventListener("change", function () { selectedKey = k; renderPreview(selectedKey); });
+    var sp = document.createElement("span"); qSpans[k] = sp;
+    lbl.appendChild(r); lbl.appendChild(sp); choicesEl.appendChild(lbl);
   });
 
   function buildRadios(hostId, name, keys, store) {
     var host = document.getElementById(hostId);
     keys.forEach(function (k) {
-      var lbl = document.createElement("label");
-      lbl.className = "opt";
-      var r = document.createElement("input");
-      r.type = "radio"; r.name = name; r.value = k;
-      var sp = document.createElement("span");
-      store[k] = sp;
-      lbl.appendChild(r); lbl.appendChild(sp);
-      host.appendChild(lbl);
+      var lbl = document.createElement("label"); lbl.className = "opt";
+      var r = document.createElement("input"); r.type = "radio"; r.name = name; r.value = k;
+      var sp = document.createElement("span"); store[k] = sp;
+      lbl.appendChild(r); lbl.appendChild(sp); host.appendChild(lbl);
     });
   }
   buildRadios("q2-opts", "q2", ["avg", "weighted", "diff"], q2Spans);
@@ -329,28 +437,33 @@
     return el ? el.value : "";
   }
 
-  var previewEl = document.getElementById("preview");
-  var feedback = document.getElementById("feedback");
+  var previewEl = document.getElementById("preview"), feedback = document.getElementById("feedback");
 
   function renderPreview(key) {
     previewEl.textContent = "";
     if (!key) { return; }
-    var tr = T[lang];
-    var s = splitStats(key);
-    [
-      { name: tr.grpYes(s.yes.length), list: s.yes, g: s.gy },
-      { name: tr.grpNo(s.no.length),   list: s.no,  g: s.gn }
-    ].forEach(function (grp) {
-      var cCount = grp.list.filter(function (x) { return x.churned; }).length;
-      var sCount = grp.list.length - cCount;
-      var card = document.createElement("div");
-      card.className = "group-card";
+    var tr = T[lang], s = splitStats(key);
+    [{ name: tr.grpYes(s.yes.length), list: s.yes, g: s.gy }, { name: tr.grpNo(s.no.length), list: s.no, g: s.gn }].forEach(function (grp) {
+      var cCount = grp.list.filter(function (x) { return x.churned; }).length, sCount = grp.list.length - cCount;
+      var card = document.createElement("div"); card.className = "group-card";
       var h = document.createElement("h3"); h.textContent = grp.name;
       var p1 = document.createElement("p"); p1.textContent = tr.grpCounts(cCount, sCount);
       var p2 = document.createElement("p"); p2.className = "muted"; p2.textContent = tr.grpGini(grp.g.toFixed(3));
-      card.appendChild(h); card.appendChild(p1); card.appendChild(p2);
-      previewEl.appendChild(card);
+      card.appendChild(h); card.appendChild(p1); card.appendChild(p2); previewEl.appendChild(card);
     });
+  }
+
+  function renderStep() {
+    var tr = T[lang];
+    for (var i = 0; i < 3; i++) {
+      document.getElementById("card-" + i).hidden = (i !== step);
+      var pill = document.getElementById("st-" + i);
+      pill.textContent = (i < step || solvedAll ? "✓ " : "") + tr.steps[i];
+      pill.className = "step-pill" + (i < step || solvedAll ? " done" : (i === step ? " active" : ""));
+    }
+    var btn = document.getElementById("check");
+    btn.hidden = solvedAll;
+    btn.textContent = step === 2 ? tr.btnFinal : tr.btnNext;
   }
 
   function renderFeedback() {
@@ -367,6 +480,11 @@
     else if (lastState.kind === "q3bad") { feedback.textContent = tr.msgQ3Bad; }
   }
 
+  function shakeCard() {
+    var c = document.getElementById("card-" + step);
+    c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+  }
+
   function applyLang(next, notifyParent) {
     if (!T[next]) { return; }
     lang = next;
@@ -377,12 +495,9 @@
     document.getElementById("r-title").textContent = tr.title;
     document.getElementById("r-sub").innerHTML = tr.sub;
     document.getElementById("r-goal").innerHTML = tr.goal;
-    document.getElementById("q1-h").textContent = tr.q1h;
-    document.getElementById("q1-p").textContent = tr.q1p;
-    document.getElementById("th-m").textContent = tr.th[0];
-    document.getElementById("th-s").textContent = tr.th[1];
-    document.getElementById("th-l").textContent = tr.th[2];
-    document.getElementById("th-o").textContent = tr.th[3];
+    document.getElementById("q1-h").textContent = tr.q1h; document.getElementById("q1-p").textContent = tr.q1p;
+    document.getElementById("th-m").textContent = tr.th[0]; document.getElementById("th-s").textContent = tr.th[1];
+    document.getElementById("th-l").textContent = tr.th[2]; document.getElementById("th-o").textContent = tr.th[3];
     rowRefs.forEach(function (r) {
       r.mTd.textContent = r.c.monthly ? tr.yes : tr.no;
       r.sTd.textContent = r.c.support ? tr.yes : tr.no;
@@ -390,19 +505,17 @@
       r.oTd.textContent = r.c.churned ? tr.churned : tr.stayed;
     });
     qKeys.forEach(function (k) { qSpans[k].textContent = tr.q[k]; });
-    document.getElementById("q2-h").textContent = tr.q2h;
-    document.getElementById("q2-p").textContent = tr.q2p;
-    document.getElementById("q3-h").textContent = tr.q3h;
-    document.getElementById("q3-p").textContent = tr.q3p;
+    document.getElementById("q2-h").textContent = tr.q2h; document.getElementById("q2-p").textContent = tr.q2p;
+    document.getElementById("q3-h").textContent = tr.q3h; document.getElementById("q3-p").textContent = tr.q3p;
     Object.keys(q2Spans).forEach(function (k) { q2Spans[k].textContent = tr.q2o[k]; });
     Object.keys(q3Spans).forEach(function (k) { q3Spans[k].textContent = tr.q3o[k]; });
-    document.getElementById("check").textContent = tr.btn;
     document.getElementById("exit-label").textContent = tr.exitLabel;
     document.getElementById("exit-hint").textContent = tr.exitHint;
     document.getElementById("r-lesson").textContent = tr.lesson;
     document.querySelectorAll(".lang-switch button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
     });
+    renderStep();
     renderPreview(selectedKey);
     renderFeedback();
     if (notifyParent) {
@@ -411,26 +524,44 @@
   }
 
   function check() {
-    if (!selectedKey) { lastState = { kind: "pick" }; renderFeedback(); return; }
+    if (busy || solvedAll) { return; }
+    var tr = T[lang];
+    if (step === 0) {
+      if (!selectedKey) { lastState = { kind: "pick" }; renderFeedback(); shakeCard(); return; }
+      if (selectedKey === "support") { lastState = { kind: "support" }; renderFeedback(); shakeCard(); return; }
+      if (selectedKey === "late") { lastState = { kind: "late" }; renderFeedback(); shakeCard(); return; }
+    } else if (step === 1) {
+      var q2 = pickedRadio("q2");
+      if (!q2) { lastState = { kind: "q2empty" }; renderFeedback(); shakeCard(); return; }
+      if (q2 !== "weighted") { lastState = { kind: "q2bad" }; renderFeedback(); shakeCard(); return; }
+    } else if (step === 2) {
+      var q3 = pickedRadio("q3");
+      if (!q3) { lastState = { kind: "q3empty" }; renderFeedback(); shakeCard(); return; }
+      if (q3 !== "val") { lastState = { kind: "q3bad" }; renderFeedback(); shakeCard(); return; }
+    }
+
     var s = splitStats(selectedKey);
-    if (selectedKey === "support") { lastState = { kind: "support" }; renderFeedback(); return; }
-    if (selectedKey === "late") { lastState = { kind: "late" }; renderFeedback(); return; }
-
-    var q2 = pickedRadio("q2");
-    if (!q2) { lastState = { kind: "q2empty" }; renderFeedback(); return; }
-    if (q2 !== "weighted") { lastState = { kind: "q2bad" }; renderFeedback(); return; }
-
-    var q3 = pickedRadio("q3");
-    if (!q3) { lastState = { kind: "q3empty" }; renderFeedback(); return; }
-    if (q3 !== "val") { lastState = { kind: "q3bad" }; renderFeedback(); return; }
-
-    lastState = { kind: "win", w: s.weighted.toFixed(3) };
-    renderFeedback();
-    document.getElementById("exit-code").textContent = CODE;
-    document.getElementById("exit-box").className = "on";
-    try { parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*"); } catch (e) { /* ignore */ }
+    lastState = null; renderFeedback();
+    busy = true;
+    fireworks(step === 2 ? 4 : 2);
+    doorTransition(step === 2 ? tr.doorWin : tr.doorNext, function () {
+      busy = false;
+      if (step < 2) {
+        step += 1;
+        renderStep();
+      } else {
+        solvedAll = true;
+        lastState = { kind: "win", w: s.weighted.toFixed(3) };
+        renderStep();
+        renderFeedback();
+        document.getElementById("exit-code").textContent = CODE;
+        document.getElementById("exit-box").className = "on";
+        try { parent.postMessage({ type: "room-solved", slot: SLOT, code: CODE }, "*"); } catch (e) { /* ignore */ }
+      }
+    });
   }
 
+  initSnow();
   document.querySelectorAll(".lang-switch button").forEach(function (b) {
     b.addEventListener("click", function () { applyLang(b.getAttribute("data-lang"), true); });
   });
